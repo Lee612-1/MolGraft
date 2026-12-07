@@ -1,0 +1,887 @@
+{
+  "protocol": "unimol_3d_coordinate_ablation_v1",
+  "noise_std_angstrom": 1.5,
+  "conformer_stats": {
+    "phase1c_esol_qm9": {
+      "n_molecules": 4110,
+      "etkdg_success_count": 4029,
+      "etkdg_success_rate": 0.9802919708029197,
+      "forcefield_opt_success_count": 3708,
+      "forcefield_opt_success_rate": 0.9021897810218978,
+      "fallback_2d_count": 81,
+      "fallback_2d_rate": 0.019708029197080257
+    },
+    "phase2_all_pool": {
+      "n_molecules": 6787,
+      "etkdg_success_count": 6223,
+      "etkdg_success_rate": 0.9168999557978488,
+      "forcefield_opt_success_count": 976,
+      "forcefield_opt_success_rate": 0.14380433181081478,
+      "fallback_2d_count": 564,
+      "fallback_2d_rate": 0.08310004420215122
+    },
+    "phase2_test_edit_pairs": {
+      "n_molecules": 487,
+      "etkdg_success_count": 486,
+      "etkdg_success_rate": 0.997946611909651,
+      "forcefield_opt_success_count": 106,
+      "forcefield_opt_success_rate": 0.21765913757700206,
+      "fallback_2d_count": 1,
+      "fallback_2d_rate": 0.002053388090349051
+    }
+  },
+  "part_a_phase1c_probes": {
+    "conformer_stats": {
+      "n_molecules": 4110,
+      "etkdg_success_count": 4029,
+      "etkdg_success_rate": 0.9802919708029197,
+      "forcefield_opt_success_count": 3708,
+      "forcefield_opt_success_rate": 0.9021897810218978,
+      "fallback_2d_count": 81,
+      "fallback_2d_rate": 0.019708029197080257
+    },
+    "atom_alignment_rate": 1.0,
+    "tasks": {
+      "esol": {
+        "n_aligned": {
+          "train": 894,
+          "val": 112,
+          "test": 111
+        },
+        "llm_late_layer_only": {
+          "linear_test_rmse": 1.0986512678509628,
+          "linear_test_mae": 0.8545584437825656,
+          "mlp_test_rmse": 1.1635170443457072,
+          "mlp_test_mae": 0.8951704303608822,
+          "best_alpha": 1000.0
+        },
+        "views": {
+          "3d_etkdg_mmff": {
+            "rich_encoder_only": {
+              "linear_test_rmse": 1.2601184623801849,
+              "linear_test_mae": 0.9624539619050585,
+              "mlp_test_rmse": 1.2345567494235523,
+              "mlp_test_mae": 0.9084272108894209,
+              "best_alpha": 1000.0
+            },
+            "cross_fitted_z_perp_late": {
+              "linear_test_rmse": 2.4165680035274417,
+              "linear_test_mae": 1.8485519981642027,
+              "mlp_test_rmse": 2.6978155178217964,
+              "mlp_test_mae": 2.0690829566749365,
+              "best_alpha": 1000.0
+            },
+            "combined_late_plus_rich": {
+              "linear_test_rmse": 1.0177405621003655,
+              "linear_test_mae": 0.8120097699809717,
+              "mlp_test_rmse": 1.443581289732603,
+              "mlp_test_mae": 1.2003484924376548,
+              "best_alpha": 1000.0
+            }
+          },
+          "2d_flat_z0": {
+            "rich_encoder_only": {
+              "linear_test_rmse": 1.2809645146039206,
+              "linear_test_mae": 0.9540354194469279,
+              "mlp_test_rmse": 1.2718831214093937,
+              "mlp_test_mae": 0.9792655350871988,
+              "best_alpha": 100.0
+            },
+            "cross_fitted_z_perp_late": {
+              "linear_test_rmse": 2.384567861427863,
+              "linear_test_mae": 1.841587497693998,
+              "mlp_test_rmse": 2.155908901008662,
+              "mlp_test_mae": 1.7023833889316868,
+              "best_alpha": 1000.0
+            },
+            "combined_late_plus_rich": {
+              "linear_test_rmse": 1.189767528545408,
+              "linear_test_mae": 0.9089874344645319,
+              "mlp_test_rmse": 1.6767720936456567,
+              "mlp_test_mae": 1.3654936217091107,
+              "best_alpha": 100.0
+            }
+          },
+          "3d_noisy_1.5A": {
+            "rich_encoder_only": {
+              "linear_test_rmse": 1.2359490276262322,
+              "linear_test_mae": 0.9429977485381805,
+              "mlp_test_rmse": 1.4321864641455535,
+              "mlp_test_mae": 1.158209282396076,
+              "best_alpha": 1000.0
+            },
+            "cross_fitted_z_perp_late": {
+              "linear_test_rmse": 2.4384169417964743,
+              "linear_test_mae": 1.8617416108621132,
+              "mlp_test_rmse": 2.7433663748912824,
+              "mlp_test_mae": 2.1522101065446666,
+              "best_alpha": 1000.0
+            },
+            "combined_late_plus_rich": {
+              "linear_test_rmse": 1.0891505372647872,
+              "linear_test_mae": 0.8611792635359204,
+              "mlp_test_rmse": 1.120045268376554,
+              "mlp_test_mae": 0.8705564503454944,
+              "best_alpha": 1000.0
+            }
+          }
+        }
+      },
+      "qm9_mu": {
+        "n_aligned": {
+          "train": 2100,
+          "val": 450,
+          "test": 450
+        },
+        "llm_late_layer_only": {
+          "linear_test_rmse": 1.1454289321940585,
+          "linear_test_mae": 0.8579786247740852,
+          "mlp_test_rmse": 1.305962836341821,
+          "mlp_test_mae": 0.9882680150695377,
+          "best_alpha": 1000.0
+        },
+        "views": {
+          "3d_etkdg_mmff": {
+            "rich_encoder_only": {
+              "linear_test_rmse": 1.089046191219179,
+              "linear_test_mae": 0.8194429392492507,
+              "mlp_test_rmse": 1.1657431693040763,
+              "mlp_test_mae": 0.8765710376941893,
+              "best_alpha": 1000.0
+            },
+            "cross_fitted_z_perp_late": {
+              "linear_test_rmse": 1.462949503103486,
+              "linear_test_mae": 1.2081063930244447,
+              "mlp_test_rmse": 1.5816773547574683,
+              "mlp_test_mae": 1.2695319258764057,
+              "best_alpha": 1000.0
+            },
+            "combined_late_plus_rich": {
+              "linear_test_rmse": 1.1008544390413206,
+              "linear_test_mae": 0.8325481319478353,
+              "mlp_test_rmse": 1.2284416989516014,
+              "mlp_test_mae": 0.918223323404683,
+              "best_alpha": 1000.0
+            }
+          },
+          "2d_flat_z0": {
+            "rich_encoder_only": {
+              "linear_test_rmse": 1.1867718203302455,
+              "linear_test_mae": 0.9190903307961358,
+              "mlp_test_rmse": 1.196410915514046,
+              "mlp_test_mae": 0.9261463032367494,
+              "best_alpha": 1000.0
+            },
+            "cross_fitted_z_perp_late": {
+              "linear_test_rmse": 1.4886749301103885,
+              "linear_test_mae": 1.23836640076277,
+              "mlp_test_rmse": 1.546972287666017,
+              "mlp_test_mae": 1.2575348759625753,
+              "best_alpha": 1000.0
+            },
+            "combined_late_plus_rich": {
+              "linear_test_rmse": 1.127907922229924,
+              "linear_test_mae": 0.849315243095398,
+              "mlp_test_rmse": 1.2827277161039399,
+              "mlp_test_mae": 0.9523315554314721,
+              "best_alpha": 1000.0
+            }
+          },
+          "3d_noisy_1.5A": {
+            "rich_encoder_only": {
+              "linear_test_rmse": 1.3235372618112082,
+              "linear_test_mae": 1.0438188867691887,
+              "mlp_test_rmse": 1.368808700229976,
+              "mlp_test_mae": 1.0579314400843514,
+              "best_alpha": 1000.0
+            },
+            "cross_fitted_z_perp_late": {
+              "linear_test_rmse": 1.4730899669481494,
+              "linear_test_mae": 1.2154092653418647,
+              "mlp_test_rmse": 1.5309173170603763,
+              "mlp_test_mae": 1.21654146572219,
+              "best_alpha": 1000.0
+            },
+            "combined_late_plus_rich": {
+              "linear_test_rmse": 1.1672265222669145,
+              "linear_test_mae": 0.876598491435157,
+              "mlp_test_rmse": 1.268859407446139,
+              "mlp_test_mae": 0.9728830489816667,
+              "best_alpha": 1000.0
+            }
+          }
+        }
+      },
+      "qm9_gap_ev": {
+        "n_aligned": {
+          "train": 2100,
+          "val": 450,
+          "test": 450
+        },
+        "llm_late_layer_only": {
+          "linear_test_rmse": 0.5984484800591843,
+          "linear_test_mae": 0.46523651812179595,
+          "mlp_test_rmse": 0.8575900349332827,
+          "mlp_test_mae": 0.6445475343423663,
+          "best_alpha": 1000.0
+        },
+        "views": {
+          "3d_etkdg_mmff": {
+            "rich_encoder_only": {
+              "linear_test_rmse": 0.9115145541292508,
+              "linear_test_mae": 0.7358397766928154,
+              "mlp_test_rmse": 0.9329451773998554,
+              "mlp_test_mae": 0.7528250829957008,
+              "best_alpha": 100.0
+            },
+            "cross_fitted_z_perp_late": {
+              "linear_test_rmse": 1.2688269851998937,
+              "linear_test_mae": 1.0430183247181422,
+              "mlp_test_rmse": 2.076042496012409,
+              "mlp_test_mae": 1.6358115244788498,
+              "best_alpha": 1000.0
+            },
+            "combined_late_plus_rich": {
+              "linear_test_rmse": 0.5626876635942722,
+              "linear_test_mae": 0.4420297504854089,
+              "mlp_test_rmse": 0.8122085657111784,
+              "mlp_test_mae": 0.636568639118937,
+              "best_alpha": 1000.0
+            }
+          },
+          "2d_flat_z0": {
+            "rich_encoder_only": {
+              "linear_test_rmse": 1.1049705222130046,
+              "linear_test_mae": 0.9042542724266771,
+              "mlp_test_rmse": 1.1590939707254175,
+              "mlp_test_mae": 0.9382861431227335,
+              "best_alpha": 1000.0
+            },
+            "cross_fitted_z_perp_late": {
+              "linear_test_rmse": 1.3187844697783873,
+              "linear_test_mae": 1.087779739166277,
+              "mlp_test_rmse": 2.12106099273801,
+              "mlp_test_mae": 1.6501710961400278,
+              "best_alpha": 1000.0
+            },
+            "combined_late_plus_rich": {
+              "linear_test_rmse": 0.5783131370369865,
+              "linear_test_mae": 0.4518311258622518,
+              "mlp_test_rmse": 0.8303068952013245,
+              "mlp_test_mae": 0.6406430246419907,
+              "best_alpha": 1000.0
+            }
+          },
+          "3d_noisy_1.5A": {
+            "rich_encoder_only": {
+              "linear_test_rmse": 1.2150944075132009,
+              "linear_test_mae": 1.034171232450657,
+              "mlp_test_rmse": 1.3497507378759188,
+              "mlp_test_mae": 1.1176808760553203,
+              "best_alpha": 1000.0
+            },
+            "cross_fitted_z_perp_late": {
+              "linear_test_rmse": 1.2863920361220818,
+              "linear_test_mae": 1.0598359073359689,
+              "mlp_test_rmse": 1.7822447237590835,
+              "mlp_test_mae": 1.3974100978979582,
+              "best_alpha": 1000.0
+            },
+            "combined_late_plus_rich": {
+              "linear_test_rmse": 0.6087157453116687,
+              "linear_test_mae": 0.4796674955411189,
+              "mlp_test_rmse": 0.9345496862765806,
+              "mlp_test_mae": 0.7432820067850645,
+              "best_alpha": 1000.0
+            }
+          }
+        }
+      }
+    }
+  },
+  "part_b_phase2_replacement": {
+    "source_zero_shot_3d_proj_sensitivity": {
+      "3d_etkdg_mmff": {
+        "n_pairs": 376,
+        "pair_flip_acc": 0.3962765957446808,
+        "target_bacc": 0.6981382978723404,
+        "target_auroc": 0.7599345009053871,
+        "control_acc": 0.8191489361702128,
+        "control_pair_preserved": 0.7872340425531915,
+        "mean_margin_shift": 3.429853723404255,
+        "per_edit_type": {
+          "add_amide_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.62,
+            "target_bacc": 0.81,
+            "mean_margin_shift": 3.2425
+          },
+          "add_carboxyl_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.0,
+            "target_bacc": 0.5,
+            "mean_margin_shift": 0.795
+          },
+          "add_chlorine_arom": {
+            "n": 50,
+            "pair_flip_acc": 1.0,
+            "target_bacc": 1.0,
+            "mean_margin_shift": 9.5675
+          },
+          "add_cyano_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.02,
+            "target_bacc": 0.51,
+            "mean_margin_shift": 0.6775
+          },
+          "add_fluorine_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.76,
+            "target_bacc": 0.88,
+            "mean_margin_shift": 6.58
+          },
+          "add_hydroxyl_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.56,
+            "target_bacc": 0.78,
+            "mean_margin_shift": 4.49
+          },
+          "add_nitro_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.0,
+            "target_bacc": 0.5,
+            "mean_margin_shift": -0.035
+          },
+          "phenyl_to_pyridine": {
+            "n": 26,
+            "pair_flip_acc": 0.038461538461538464,
+            "target_bacc": 0.5192307692307692,
+            "mean_margin_shift": 0.9134615384615384
+          }
+        }
+      },
+      "2d_flat_z0": {
+        "n_pairs": 376,
+        "pair_flip_acc": 0.26595744680851063,
+        "target_bacc": 0.6316489361702128,
+        "target_auroc": 0.7079242587143505,
+        "control_acc": 0.7007978723404256,
+        "control_pair_preserved": 0.6702127659574468,
+        "mean_margin_shift": 2.573470744680851,
+        "per_edit_type": {
+          "add_amide_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.18,
+            "target_bacc": 0.58,
+            "mean_margin_shift": 1.435
+          },
+          "add_carboxyl_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.0,
+            "target_bacc": 0.5,
+            "mean_margin_shift": 0.87
+          },
+          "add_chlorine_arom": {
+            "n": 50,
+            "pair_flip_acc": 1.0,
+            "target_bacc": 1.0,
+            "mean_margin_shift": 9.4825
+          },
+          "add_cyano_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.0,
+            "target_bacc": 0.5,
+            "mean_margin_shift": 0.115
+          },
+          "add_fluorine_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.52,
+            "target_bacc": 0.76,
+            "mean_margin_shift": 4.73
+          },
+          "add_hydroxyl_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.24,
+            "target_bacc": 0.62,
+            "mean_margin_shift": 2.2
+          },
+          "add_nitro_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.0,
+            "target_bacc": 0.5,
+            "mean_margin_shift": 0.055
+          },
+          "phenyl_to_pyridine": {
+            "n": 26,
+            "pair_flip_acc": 0.11538461538461539,
+            "target_bacc": 0.5576923076923077,
+            "mean_margin_shift": 0.8942307692307693
+          }
+        }
+      },
+      "3d_noisy_1.5A": {
+        "n_pairs": 376,
+        "pair_flip_acc": 0.31382978723404253,
+        "target_bacc": 0.6542553191489362,
+        "target_auroc": 0.6768617021276596,
+        "control_acc": 0.6835106382978724,
+        "control_pair_preserved": 0.6462765957446809,
+        "mean_margin_shift": 2.8257978723404253,
+        "per_edit_type": {
+          "add_amide_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.04,
+            "target_bacc": 0.52,
+            "mean_margin_shift": 0.6975
+          },
+          "add_carboxyl_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.0,
+            "target_bacc": 0.5,
+            "mean_margin_shift": 0.2675
+          },
+          "add_chlorine_arom": {
+            "n": 50,
+            "pair_flip_acc": 1.0,
+            "target_bacc": 1.0,
+            "mean_margin_shift": 9.305
+          },
+          "add_cyano_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.0,
+            "target_bacc": 0.5,
+            "mean_margin_shift": 0.1075
+          },
+          "add_fluorine_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.88,
+            "target_bacc": 0.94,
+            "mean_margin_shift": 7.71
+          },
+          "add_hydroxyl_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.3,
+            "target_bacc": 0.63,
+            "mean_margin_shift": 2.6175
+          },
+          "add_nitro_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.0,
+            "target_bacc": 0.5,
+            "mean_margin_shift": 0.0175
+          },
+          "phenyl_to_pyridine": {
+            "n": 26,
+            "pair_flip_acc": 0.2692307692307692,
+            "target_bacc": 0.6346153846153846,
+            "mean_margin_shift": 1.0144230769230769
+          }
+        }
+      }
+    },
+    "source_matched_training": {
+      "3d_etkdg_mmff": {
+        "n_pairs": 376,
+        "pair_flip_acc": 0.40425531914893614,
+        "target_bacc": 0.7007978723404256,
+        "target_auroc": 0.7492077863286555,
+        "control_acc": 0.8271276595744681,
+        "control_pair_preserved": 0.7978723404255319,
+        "mean_margin_shift": 3.3061835106382977,
+        "per_edit_type": {
+          "add_amide_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.6,
+            "target_bacc": 0.79,
+            "mean_margin_shift": 3.17
+          },
+          "add_carboxyl_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.0,
+            "target_bacc": 0.5,
+            "mean_margin_shift": 0.575
+          },
+          "add_chlorine_arom": {
+            "n": 50,
+            "pair_flip_acc": 1.0,
+            "target_bacc": 1.0,
+            "mean_margin_shift": 9.485
+          },
+          "add_cyano_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.08,
+            "target_bacc": 0.54,
+            "mean_margin_shift": 0.8725
+          },
+          "add_fluorine_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.76,
+            "target_bacc": 0.88,
+            "mean_margin_shift": 6.3225
+          },
+          "add_hydroxyl_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.48,
+            "target_bacc": 0.74,
+            "mean_margin_shift": 3.9575
+          },
+          "add_nitro_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.0,
+            "target_bacc": 0.5,
+            "mean_margin_shift": -0.0125
+          },
+          "phenyl_to_pyridine": {
+            "n": 26,
+            "pair_flip_acc": 0.23076923076923078,
+            "target_bacc": 0.6153846153846154,
+            "mean_margin_shift": 0.9471153846153846
+          }
+        }
+      },
+      "2d_flat_z0": {
+        "n_pairs": 376,
+        "pair_flip_acc": 0.3723404255319149,
+        "target_bacc": 0.6835106382978723,
+        "target_auroc": 0.7415332163875056,
+        "control_acc": 0.7726063829787234,
+        "control_pair_preserved": 0.7313829787234043,
+        "mean_margin_shift": 3.144281914893617,
+        "per_edit_type": {
+          "add_amide_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.42,
+            "target_bacc": 0.7,
+            "mean_margin_shift": 2.1175
+          },
+          "add_carboxyl_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.0,
+            "target_bacc": 0.5,
+            "mean_margin_shift": 0.9725
+          },
+          "add_chlorine_arom": {
+            "n": 50,
+            "pair_flip_acc": 1.0,
+            "target_bacc": 1.0,
+            "mean_margin_shift": 9.43
+          },
+          "add_cyano_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.02,
+            "target_bacc": 0.51,
+            "mean_margin_shift": 0.445
+          },
+          "add_fluorine_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.86,
+            "target_bacc": 0.9299999999999999,
+            "mean_margin_shift": 7.2175
+          },
+          "add_hydroxyl_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.36,
+            "target_bacc": 0.6699999999999999,
+            "mean_margin_shift": 2.835
+          },
+          "add_nitro_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.0,
+            "target_bacc": 0.5,
+            "mean_margin_shift": 0.12
+          },
+          "phenyl_to_pyridine": {
+            "n": 26,
+            "pair_flip_acc": 0.2692307692307692,
+            "target_bacc": 0.6346153846153846,
+            "mean_margin_shift": 0.9759615384615384
+          }
+        }
+      },
+      "3d_noisy_1.5A": {
+        "n_pairs": 376,
+        "pair_flip_acc": 0.3191489361702128,
+        "target_bacc": 0.6449468085106382,
+        "target_auroc": 0.69676607062019,
+        "control_acc": 0.7832446808510638,
+        "control_pair_preserved": 0.726063829787234,
+        "mean_margin_shift": 2.77094414893617,
+        "per_edit_type": {
+          "add_amide_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.18,
+            "target_bacc": 0.56,
+            "mean_margin_shift": 1.285
+          },
+          "add_carboxyl_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.0,
+            "target_bacc": 0.5,
+            "mean_margin_shift": 0.26
+          },
+          "add_chlorine_arom": {
+            "n": 50,
+            "pair_flip_acc": 1.0,
+            "target_bacc": 1.0,
+            "mean_margin_shift": 9.425
+          },
+          "add_cyano_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.0,
+            "target_bacc": 0.5,
+            "mean_margin_shift": 0.1625
+          },
+          "add_fluorine_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.9,
+            "target_bacc": 0.95,
+            "mean_margin_shift": 7.895
+          },
+          "add_hydroxyl_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.24,
+            "target_bacc": 0.54,
+            "mean_margin_shift": 1.1925
+          },
+          "add_nitro_arom": {
+            "n": 50,
+            "pair_flip_acc": 0.0,
+            "target_bacc": 0.5,
+            "mean_margin_shift": 0.0575
+          },
+          "phenyl_to_pyridine": {
+            "n": 26,
+            "pair_flip_acc": 0.15384615384615385,
+            "target_bacc": 0.576923076923077,
+            "mean_margin_shift": 1.0769230769230769
+          }
+        }
+      }
+    },
+    "source_bootstrap_3d_vs_2dflat": {
+      "mean_a": 0.40425531914893614,
+      "mean_b": 0.3723404255319149,
+      "diff": 0.031914893617021274,
+      "ci_low": -0.0028330623873293846,
+      "ci_high": 0.06686954291135074,
+      "bootstrap_frac_nonpositive": 0.045,
+      "perm_p_one_sided": 0.05997001499250375,
+      "n_clusters": 111
+    },
+    "source_bootstrap_3d_vs_noisy": {
+      "mean_a": 0.40425531914893614,
+      "mean_b": 0.3191489361702128,
+      "diff": 0.0851063829787234,
+      "ci_low": 0.0495840866046832,
+      "ci_high": 0.12271657329068532,
+      "bootstrap_frac_nonpositive": 0.0,
+      "perm_p_one_sided": 0.0004997501249375312,
+      "n_clusters": 111
+    },
+    "transfer_llama31_disjoint": {
+      "n_anchor_mols_requested": 1000,
+      "n_anchor_mols_used": 1000,
+      "n_anchor_atoms_used": 34087,
+      "n_test_pairs": 376,
+      "views": {
+        "3d_etkdg_mmff": {
+          "n_pairs": 376,
+          "pair_flip_acc": 0.3537234042553192,
+          "target_bacc": 0.6768617021276596,
+          "target_auroc": 0.8269968028519693,
+          "control_acc": 0.8710106382978724,
+          "control_pair_preserved": 0.8457446808510638,
+          "mean_margin_shift": 1.163563829787234,
+          "per_edit_type": {
+            "add_amide_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.8,
+              "target_bacc": 0.8999999999999999,
+              "mean_margin_shift": 1.1675
+            },
+            "add_carboxyl_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.18,
+              "target_bacc": 0.59,
+              "mean_margin_shift": 0.6225
+            },
+            "add_chlorine_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.92,
+              "target_bacc": 0.96,
+              "mean_margin_shift": 2.77
+            },
+            "add_cyano_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.08,
+              "target_bacc": 0.54,
+              "mean_margin_shift": 0.2925
+            },
+            "add_fluorine_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.42,
+              "target_bacc": 0.71,
+              "mean_margin_shift": 2.1
+            },
+            "add_hydroxyl_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.08,
+              "target_bacc": 0.54,
+              "mean_margin_shift": 0.51
+            },
+            "add_nitro_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.06,
+              "target_bacc": 0.53,
+              "mean_margin_shift": 0.97
+            },
+            "phenyl_to_pyridine": {
+              "n": 26,
+              "pair_flip_acc": 0.23076923076923078,
+              "target_bacc": 0.6153846153846154,
+              "mean_margin_shift": 0.6105769230769231
+            }
+          }
+        },
+        "2d_flat_z0": {
+          "n_pairs": 376,
+          "pair_flip_acc": 0.31382978723404253,
+          "target_bacc": 0.6529255319148937,
+          "target_auroc": 0.7987211407876866,
+          "control_acc": 0.8537234042553192,
+          "control_pair_preserved": 0.8191489361702128,
+          "mean_margin_shift": 1.0216090425531914,
+          "per_edit_type": {
+            "add_amide_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.58,
+              "target_bacc": 0.78,
+              "mean_margin_shift": 0.8525
+            },
+            "add_carboxyl_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.22,
+              "target_bacc": 0.6,
+              "mean_margin_shift": 0.5125
+            },
+            "add_chlorine_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.94,
+              "target_bacc": 0.97,
+              "mean_margin_shift": 2.5825
+            },
+            "add_cyano_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.02,
+              "target_bacc": 0.5,
+              "mean_margin_shift": 0.1475
+            },
+            "add_fluorine_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.5,
+              "target_bacc": 0.75,
+              "mean_margin_shift": 2.09
+            },
+            "add_hydroxyl_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.08,
+              "target_bacc": 0.54,
+              "mean_margin_shift": 0.5075
+            },
+            "add_nitro_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.0,
+              "target_bacc": 0.5,
+              "mean_margin_shift": 0.765
+            },
+            "phenyl_to_pyridine": {
+              "n": 26,
+              "pair_flip_acc": 0.038461538461538464,
+              "target_bacc": 0.5192307692307693,
+              "mean_margin_shift": 0.4326923076923077
+            }
+          }
+        },
+        "3d_noisy_1.5A": {
+          "n_pairs": 376,
+          "pair_flip_acc": 0.2047872340425532,
+          "target_bacc": 0.6023936170212766,
+          "target_auroc": 0.7525322544137619,
+          "control_acc": 0.8457446808510638,
+          "control_pair_preserved": 0.8058510638297872,
+          "mean_margin_shift": 0.8158244680851063,
+          "per_edit_type": {
+            "add_amide_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.3,
+              "target_bacc": 0.65,
+              "mean_margin_shift": 0.7075
+            },
+            "add_carboxyl_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.08,
+              "target_bacc": 0.54,
+              "mean_margin_shift": 0.2425
+            },
+            "add_chlorine_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.96,
+              "target_bacc": 0.98,
+              "mean_margin_shift": 2.4875
+            },
+            "add_cyano_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.0,
+              "target_bacc": 0.5,
+              "mean_margin_shift": 0.24
+            },
+            "add_fluorine_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.12,
+              "target_bacc": 0.56,
+              "mean_margin_shift": 1.745
+            },
+            "add_hydroxyl_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.08,
+              "target_bacc": 0.54,
+              "mean_margin_shift": 0.3125
+            },
+            "add_nitro_arom": {
+              "n": 50,
+              "pair_flip_acc": 0.0,
+              "target_bacc": 0.5,
+              "mean_margin_shift": 0.2575
+            },
+            "phenyl_to_pyridine": {
+              "n": 26,
+              "pair_flip_acc": 0.0,
+              "target_bacc": 0.5,
+              "mean_margin_shift": 0.27403846153846156
+            }
+          }
+        }
+      }
+    },
+    "transfer_bootstrap_3d_vs_2dflat": {
+      "mean_a": 0.3537234042553192,
+      "mean_b": 0.31382978723404253,
+      "diff": 0.0398936170212766,
+      "ci_low": -0.0026530518163378203,
+      "ci_high": 0.08459180744628499,
+      "bootstrap_frac_nonpositive": 0.033,
+      "perm_p_one_sided": 0.04047976011994003,
+      "n_clusters": 111
+    },
+    "transfer_bootstrap_3d_vs_noisy": {
+      "mean_a": 0.3537234042553192,
+      "mean_b": 0.2047872340425532,
+      "diff": 0.14893617021276595,
+      "ci_low": 0.10767605633802818,
+      "ci_high": 0.18837725437614186,
+      "bootstrap_frac_nonpositive": 0.0,
+      "perm_p_one_sided": 0.0004997501249375312,
+      "n_clusters": 111
+    }
+  }
+}

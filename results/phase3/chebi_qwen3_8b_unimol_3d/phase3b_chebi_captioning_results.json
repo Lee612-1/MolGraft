@@ -1,0 +1,315 @@
+{
+  "model": "qwen3_8b",
+  "encoder": "unimol_3d",
+  "mid_block": 8,
+  "n_train": 3000,
+  "n_test_audited": 250,
+  "methods": {
+    "zero_shot": {
+      "method": "zero_shot",
+      "train_seconds": 0.0,
+      "learned_tanh_gate": 0.0,
+      "test_nll": 2.6968777633848644,
+      "test_nll_wrong_rep": null,
+      "nll_wrong_minus_true": null,
+      "nlg_metrics": {
+        "bleu2": 0.1092070219120293,
+        "bleu4": 0.010981614085297804,
+        "rouge1": 0.2682084908957664,
+        "rouge2": 0.05396757092263079,
+        "rougeL": 0.1855125818779091,
+        "meteor": NaN
+      },
+      "graph_verifiable_facts": {
+        "micro_fact_precision": 0.8352059925093633,
+        "micro_fact_recall": 0.6539589442815249,
+        "micro_fact_f1": 0.7335526315789475,
+        "total_mentions": 534,
+        "true_mentions": 446,
+        "hallucinated_mentions": 88
+      },
+      "sample_outputs": [
+        {
+          "smiles": "COC(=O)/C=C1/CC[C@H]2[C@@H]3CCC4=CC(=O)CC[C@]4(C)[C@H]3C(=O)C[C@]12C",
+          "ref": "The molecule is a steroid ester that is methyl (17E)-pregna-4,17-dien-21-oate substituted by oxo groups at positions 3 and 11. It is a 3-oxo-Delta(4) steroid, an 11-oxo steroid, a steroid ester and a methyl ester. It derives from a hydride of a pregnane.",
+          "hyp": "The compound is a complex molecule with multiple ring systems and functional groups. It contains a central cyclopropane ring, a cyclopentane ring, and a cyclohexene ring. The molecule also features a carboxylic acid group, an ester group, and several stereocenters with specified"
+        },
+        {
+          "smiles": "COC1=C(Br)[C@H](O)[C@@]2(C=C1Br)CC(C(=O)NCCCCNC(=O)C1=NO[C@@]3(C=C(Br)C(=O)[C@H](Br)[C@H]3O)C1)=NO2",
+          "ref": "The molecule is an alklaoid obtained from the marine sponge Aplysinella. It has a role as an antineoplastic agent and a marine metabolite. It is a spiro compound, an alpha-bromoketone, an alkaloid, a secondary alcohol, an ether, a methylium and a monocarboxylic acid amide. It derives from a N-substituted putrescine.",
+          "hyp": "The compound is a complex organic molecule with multiple bromine atoms, a lactam ring, and a sugar-like structure. It contains a central core with a brominated aromatic ring, a pyran ring, and a lactam group. The molecule also features several hydroxyl groups and a quaternary ammonium center"
+        },
+        {
+          "smiles": "CSC[C@H]1O[C@H](O[C@H]2[C@H](O)[C@H](O)[C@@H](OC[C@H]3O[C@@H](O[C@@H]4[C@@H](OC[C@H]5O[C@H](OC[C@H]6OC(O)[C@@H](O)[C@@H]6O)[C@@H](O)[C@@H]5O[C@H]5O[C@H](CO)[C@@H](O)[C@@H]5O[C@@H]5O[C@H](CO)[C@@H](O)[C@@H]5O)O[C@H](CO)[C@H]4O)[C@@H](O)[C@@H]3O)O[C@@H]2CO)[C@H](O)[C@H]1O",
+          "ref": "The molecule is a branched octasaccharide derivative comprising one 5-deoxy-5-(methylsulfanyl)xylofuranose, one mannopyranose and six D-arabinofuranose units, in an assembly consisting of two of the arabinose residues linked alpha(1->5), with beta-arabinosyl-(1->2)-alpha-arabinosyl and 5-deoxy-5-(methylsulfanyl)-beta-xylofuranosyl-(1->4)-alpha-mannosyl-(1->5)-beta-arabinosyl-(1->2)-alpha-arabinosyl units linked to respectively the 3- and 5-positions of the arabinose residue distal from the reducing-end residue.",
+          "hyp": "The compound is a complex glycoside with multiple sugar units connected through glycosidic bonds. It contains a core structure with a central carbon (C1) connected to several sugar rings, including a glucose unit and a galactose unit. The molecule features multiple hydroxyl (-OH) groups, which are"
+        },
+        {
+          "smiles": "C[C@@H]1[C@H](O)[C@@H](C)/C=C/C=C/CC/C=C/C=C/C=C/C=C/C(O[C@H]2O[C@H](C)[C@@H](O)[C@H](N)[C@@H]2O)CC2O[C@](O)(CC(O)C(O)CCC(O)CC(O)CC(O)CC(=O)O[C@H]1C)CC(O)C2C(=O)O",
+          "ref": "The molecule is a polyene macrolide antibiotic; part of the nystatin complex produced by several Streptococcus species. It is a member of nystatins and a carboxylic acid.",
+          "hyp": "The compound is a complex glycosylated oligosaccharide with a core structure of a 1,3-diol and multiple hydroxyl groups. It contains a series of conjugated double bonds in the hydrocarbon chain, and a branched structure with a glycosidic linkage to a sugar unit"
+        },
+        {
+          "smiles": "O=C(O)C[C@@H]1[C@@H](C(=O)O)NC[C@@H]1c1ccc(C(=O)O)nc1O",
+          "ref": "The molecule is a pyrrolidinecarboxylic acid that is siolated from the poisonous mushroom Clitocybe amoenolens. It has a role as a NMDA receptor agonist, a fungal metabolite and a neurotoxin. It is a pyrrolidinecarboxylic acid, a tricarboxylic acid and a pyridone. It derives from a L-proline.",
+          "hyp": "The compound is a complex molecule with a central pyran ring (six-membered ring with one oxygen atom) and a pyrrolidine ring (five-membered ring with one nitrogen atom). It contains multiple carboxylic acid groups (-COOH), ester groups (-COO-), and hydroxyl"
+        }
+      ]
+    },
+    "smiles_lora": {
+      "method": "smiles_lora",
+      "train_seconds": 748.5646305084229,
+      "learned_tanh_gate": 0.0,
+      "test_nll": 1.0907536366629222,
+      "test_nll_wrong_rep": null,
+      "nll_wrong_minus_true": null,
+      "nlg_metrics": {
+        "bleu2": 0.13740659911443212,
+        "bleu4": 0.08079759995040348,
+        "rouge1": 0.35530487298061736,
+        "rouge2": 0.17567374974369035,
+        "rougeL": 0.2884598990261585,
+        "meteor": NaN
+      },
+      "graph_verifiable_facts": {
+        "micro_fact_precision": 0.8445378151260504,
+        "micro_fact_recall": 0.29472140762463345,
+        "micro_fact_f1": 0.43695652173913047,
+        "total_mentions": 238,
+        "true_mentions": 201,
+        "hallucinated_mentions": 37
+      },
+      "sample_outputs": [
+        {
+          "smiles": "COC(=O)/C=C1/CC[C@H]2[C@@H]3CCC4=CC(=O)CC[C@]4(C)[C@H]3C(=O)C[C@]12C",
+          "ref": "The molecule is a steroid ester that is methyl (17E)-pregna-4,17-dien-21-oate substituted by oxo groups at positions 3 and 11. It is a 3-oxo-Delta(4) steroid, an 11-oxo steroid, a steroid ester and a methyl ester. It derives from a hydride of a pregnane.",
+          "hyp": "The molecule is a member of the class of diterpenoids that is 1,10-dihydro-1,10-dihydronaphtho[2,1-b]furan-10-one substituted by a hydroxy group at position 1, a methyl group at position"
+        },
+        {
+          "smiles": "COC1=C(Br)[C@H](O)[C@@]2(C=C1Br)CC(C(=O)NCCCCNC(=O)C1=NO[C@@]3(C=C(Br)C(=O)[C@H](Br)[C@H]3O)C1)=NO2",
+          "ref": "The molecule is an alklaoid obtained from the marine sponge Aplysinella. It has a role as an antineoplastic agent and a marine metabolite. It is a spiro compound, an alpha-bromoketone, an alkaloid, a secondary alcohol, an ether, a methylium and a monocarboxylic acid amide. It derives from a N-substituted putrescine.",
+          "hyp": "The molecule is a member of the class of pyrrolidinones that is 2,3-dihydro-1H-pyrrolizin-1-one substituted by a 2,3-dibromo-4-hydroxy-5-methyl-6-(2,3-dibromo-4"
+        },
+        {
+          "smiles": "CSC[C@H]1O[C@H](O[C@H]2[C@H](O)[C@H](O)[C@@H](OC[C@H]3O[C@@H](O[C@@H]4[C@@H](OC[C@H]5O[C@H](OC[C@H]6OC(O)[C@@H](O)[C@@H]6O)[C@@H](O)[C@@H]5O[C@H]5O[C@H](CO)[C@@H](O)[C@@H]5O[C@@H]5O[C@H](CO)[C@@H](O)[C@@H]5O)O[C@H](CO)[C@H]4O)[C@@H](O)[C@@H]3O)O[C@@H]2CO)[C@H](O)[C@H]1O",
+          "ref": "The molecule is a branched octasaccharide derivative comprising one 5-deoxy-5-(methylsulfanyl)xylofuranose, one mannopyranose and six D-arabinofuranose units, in an assembly consisting of two of the arabinose residues linked alpha(1->5), with beta-arabinosyl-(1->2)-alpha-arabinosyl and 5-deoxy-5-(methylsulfanyl)-beta-xylofuranosyl-(1->4)-alpha-mannosyl-(1->5)-beta-arabinosyl-(1->2)-alpha-arabinosyl units linked to respectively the 3- and 5-positions of the arabinose residue distal from the reducing-end residue.",
+          "hyp": "The molecule is a glycosylsphingosine in which the glycosyl group is a 1,3,4-tri-O-acetyl-alpha-D-glucopyranosyl group. It has a role as a human metabolite. It is a glycosylsphingosine and"
+        },
+        {
+          "smiles": "C[C@@H]1[C@H](O)[C@@H](C)/C=C/C=C/CC/C=C/C=C/C=C/C=C/C(O[C@H]2O[C@H](C)[C@@H](O)[C@H](N)[C@@H]2O)CC2O[C@](O)(CC(O)C(O)CCC(O)CC(O)CC(O)CC(=O)O[C@H]1C)CC(O)C2C(=O)O",
+          "ref": "The molecule is a polyene macrolide antibiotic; part of the nystatin complex produced by several Streptococcus species. It is a member of nystatins and a carboxylic acid.",
+          "hyp": "The molecule is a glycosylceramide in which the ceramide component is 1-O-(2-hydroxy-3-hydroxymethyl-1,4-dioxopent-2-yl)-2-hydroxy-sn-glycero-3-phosphoethanolamine and the gly"
+        },
+        {
+          "smiles": "O=C(O)C[C@@H]1[C@@H](C(=O)O)NC[C@@H]1c1ccc(C(=O)O)nc1O",
+          "ref": "The molecule is a pyrrolidinecarboxylic acid that is siolated from the poisonous mushroom Clitocybe amoenolens. It has a role as a NMDA receptor agonist, a fungal metabolite and a neurotoxin. It is a pyrrolidinecarboxylic acid, a tricarboxylic acid and a pyridone. It derives from a L-proline.",
+          "hyp": "The molecule is a member of the class of 2-oxo-1,2,3,4-tetrahydropyridines that is 2-oxo-1,2,3,4-tetrahydropyridine substituted by a 2-carboxyethyl group at"
+        }
+      ]
+    },
+    "layer0_frozen": {
+      "method": "layer0_frozen",
+      "train_seconds": 695.2765901088715,
+      "learned_tanh_gate": -0.0536365769803524,
+      "test_nll": 1.4434163627170382,
+      "test_nll_wrong_rep": 1.4433689968926566,
+      "nll_wrong_minus_true": -4.736582438158443e-05,
+      "nlg_metrics": {
+        "bleu2": 0.09430072128617847,
+        "bleu4": 0.0455334151517287,
+        "rouge1": 0.2972377398401125,
+        "rouge2": 0.11867065219199788,
+        "rougeL": 0.2393804182411543,
+        "meteor": NaN
+      },
+      "graph_verifiable_facts": {
+        "micro_fact_precision": 0.6104513064133017,
+        "micro_fact_recall": 0.37683284457478006,
+        "micro_fact_f1": 0.46600181323662737,
+        "total_mentions": 421,
+        "true_mentions": 257,
+        "hallucinated_mentions": 164
+      },
+      "sample_outputs": [
+        {
+          "smiles": "COC(=O)/C=C1/CC[C@H]2[C@@H]3CCC4=CC(=O)CC[C@]4(C)[C@H]3C(=O)C[C@]12C",
+          "ref": "The molecule is a steroid ester that is methyl (17E)-pregna-4,17-dien-21-oate substituted by oxo groups at positions 3 and 11. It is a 3-oxo-Delta(4) steroid, an 11-oxo steroid, a steroid ester and a methyl ester. It derives from a hydride of a pregnane.",
+          "hyp": "The molecule is a 2,3-dihydroxy-1,4-benzenediol that is 2,3-dihydroxy-1,4-benzenediol in which the hydroxyl groups at positions 2 and 3 are replaced by hydroxyethyl groups. It has"
+        },
+        {
+          "smiles": "COC1=C(Br)[C@H](O)[C@@]2(C=C1Br)CC(C(=O)NCCCCNC(=O)C1=NO[C@@]3(C=C(Br)C(=O)[C@H](Br)[C@H]3O)C1)=NO2",
+          "ref": "The molecule is an alklaoid obtained from the marine sponge Aplysinella. It has a role as an antineoplastic agent and a marine metabolite. It is a spiro compound, an alpha-bromoketone, an alkaloid, a secondary alcohol, an ether, a methylium and a monocarboxylic acid amide. It derives from a N-substituted putrescine.",
+          "hyp": "The molecule is a 1,3,5-triazine derivative that is 1,3,5-triazine substituted by 2-(2,3-dihydroxypropyl)phenyl, 2-(2,3-dihydroxypropyl)phenyl and 2-(2,"
+        },
+        {
+          "smiles": "CSC[C@H]1O[C@H](O[C@H]2[C@H](O)[C@H](O)[C@@H](OC[C@H]3O[C@@H](O[C@@H]4[C@@H](OC[C@H]5O[C@H](OC[C@H]6OC(O)[C@@H](O)[C@@H]6O)[C@@H](O)[C@@H]5O[C@H]5O[C@H](CO)[C@@H](O)[C@@H]5O[C@@H]5O[C@H](CO)[C@@H](O)[C@@H]5O)O[C@H](CO)[C@H]4O)[C@@H](O)[C@@H]3O)O[C@@H]2CO)[C@H](O)[C@H]1O",
+          "ref": "The molecule is a branched octasaccharide derivative comprising one 5-deoxy-5-(methylsulfanyl)xylofuranose, one mannopyranose and six D-arabinofuranose units, in an assembly consisting of two of the arabinose residues linked alpha(1->5), with beta-arabinosyl-(1->2)-alpha-arabinosyl and 5-deoxy-5-(methylsulfanyl)-beta-xylofuranosyl-(1->4)-alpha-mannosyl-(1->5)-beta-arabinosyl-(1->2)-alpha-arabinosyl units linked to respectively the 3- and 5-positions of the arabinose residue distal from the reducing-end residue.",
+          "hyp": "The molecule is a 1,3,5-trisubstituted pyrazole derivative that is 1,3,5-trisubstituted pyrazole in which the 1- and 3-positions are substituted by 2-(2,3-dihydroxypropyl)phenyl"
+        },
+        {
+          "smiles": "C[C@@H]1[C@H](O)[C@@H](C)/C=C/C=C/CC/C=C/C=C/C=C/C=C/C(O[C@H]2O[C@H](C)[C@@H](O)[C@H](N)[C@@H]2O)CC2O[C@](O)(CC(O)C(O)CCC(O)CC(O)CC(O)CC(=O)O[C@H]1C)CC(O)C2C(=O)O",
+          "ref": "The molecule is a polyene macrolide antibiotic; part of the nystatin complex produced by several Streptococcus species. It is a member of nystatins and a carboxylic acid.",
+          "hyp": "The molecule is a 1,3,5-trisubstituted pyrazole that is 1,3,5-trisubstituted pyrazole in which the 1- and 3-positions are substituted by 2-(2,3-dihydroxypropyl)phenyl and"
+        },
+        {
+          "smiles": "O=C(O)C[C@@H]1[C@@H](C(=O)O)NC[C@@H]1c1ccc(C(=O)O)nc1O",
+          "ref": "The molecule is a pyrrolidinecarboxylic acid that is siolated from the poisonous mushroom Clitocybe amoenolens. It has a role as a NMDA receptor agonist, a fungal metabolite and a neurotoxin. It is a pyrrolidinecarboxylic acid, a tricarboxylic acid and a pyridone. It derives from a L-proline.",
+          "hyp": "The molecule is a 2-aminobenzoic acid derivative that is 2-aminobenzoic acid substituted by a 4-methoxy group. It has a role as a plant metabolite. It is a 2-aminobenzoic acid derivative, a substituted aniline,"
+        }
+      ]
+    },
+    "layer0_lora": {
+      "method": "layer0_lora",
+      "train_seconds": 786.368668794632,
+      "learned_tanh_gate": 0.005255994386970997,
+      "test_nll": 1.0928005604516893,
+      "test_nll_wrong_rep": 1.0929970523667714,
+      "nll_wrong_minus_true": 0.00019649191508208652,
+      "nlg_metrics": {
+        "bleu2": 0.14095870073854924,
+        "bleu4": 0.08279052967831806,
+        "rouge1": 0.3550082666454139,
+        "rouge2": 0.17704464132816172,
+        "rougeL": 0.28737330119243054,
+        "meteor": NaN
+      },
+      "graph_verifiable_facts": {
+        "micro_fact_precision": 0.8065843621399177,
+        "micro_fact_recall": 0.2873900293255132,
+        "micro_fact_f1": 0.4237837837837838,
+        "total_mentions": 243,
+        "true_mentions": 196,
+        "hallucinated_mentions": 47
+      },
+      "sample_outputs": [
+        {
+          "smiles": "COC(=O)/C=C1/CC[C@H]2[C@@H]3CCC4=CC(=O)CC[C@]4(C)[C@H]3C(=O)C[C@]12C",
+          "ref": "The molecule is a steroid ester that is methyl (17E)-pregna-4,17-dien-21-oate substituted by oxo groups at positions 3 and 11. It is a 3-oxo-Delta(4) steroid, an 11-oxo steroid, a steroid ester and a methyl ester. It derives from a hydride of a pregnane.",
+          "hyp": "The molecule is a member of the class of diterpenoids that is 1,10-dihydro-1,10-epoxy-1,10-dimethyl-1,2,3,4,4a,5,6,7,8,9,10,"
+        },
+        {
+          "smiles": "COC1=C(Br)[C@H](O)[C@@]2(C=C1Br)CC(C(=O)NCCCCNC(=O)C1=NO[C@@]3(C=C(Br)C(=O)[C@H](Br)[C@H]3O)C1)=NO2",
+          "ref": "The molecule is an alklaoid obtained from the marine sponge Aplysinella. It has a role as an antineoplastic agent and a marine metabolite. It is a spiro compound, an alpha-bromoketone, an alkaloid, a secondary alcohol, an ether, a methylium and a monocarboxylic acid amide. It derives from a N-substituted putrescine.",
+          "hyp": "The molecule is a member of the class of 2,3-dihydro-1H-indenes that is 2,3-dihydro-1H-indene substituted by a 2,3-dibromo-1,3-dihydro-2H-inden-1-yl group at position"
+        },
+        {
+          "smiles": "CSC[C@H]1O[C@H](O[C@H]2[C@H](O)[C@H](O)[C@@H](OC[C@H]3O[C@@H](O[C@@H]4[C@@H](OC[C@H]5O[C@H](OC[C@H]6OC(O)[C@@H](O)[C@@H]6O)[C@@H](O)[C@@H]5O[C@H]5O[C@H](CO)[C@@H](O)[C@@H]5O[C@@H]5O[C@H](CO)[C@@H](O)[C@@H]5O)O[C@H](CO)[C@H]4O)[C@@H](O)[C@@H]3O)O[C@@H]2CO)[C@H](O)[C@H]1O",
+          "ref": "The molecule is a branched octasaccharide derivative comprising one 5-deoxy-5-(methylsulfanyl)xylofuranose, one mannopyranose and six D-arabinofuranose units, in an assembly consisting of two of the arabinose residues linked alpha(1->5), with beta-arabinosyl-(1->2)-alpha-arabinosyl and 5-deoxy-5-(methylsulfanyl)-beta-xylofuranosyl-(1->4)-alpha-mannosyl-(1->5)-beta-arabinosyl-(1->2)-alpha-arabinosyl units linked to respectively the 3- and 5-positions of the arabinose residue distal from the reducing-end residue.",
+          "hyp": "The molecule is a branched oligosaccharide consisting of a beta-D-galactosyl-(1->3)-[beta-D-galactosyl-(1->4)]-beta-D-galactose unit linked to a 2-acetamido-2-deoxy-alpha-D-gluc"
+        },
+        {
+          "smiles": "C[C@@H]1[C@H](O)[C@@H](C)/C=C/C=C/CC/C=C/C=C/C=C/C=C/C(O[C@H]2O[C@H](C)[C@@H](O)[C@H](N)[C@@H]2O)CC2O[C@](O)(CC(O)C(O)CCC(O)CC(O)CC(O)CC(=O)O[C@H]1C)CC(O)C2C(=O)O",
+          "ref": "The molecule is a polyene macrolide antibiotic; part of the nystatin complex produced by several Streptococcus species. It is a member of nystatins and a carboxylic acid.",
+          "hyp": "The molecule is a glycosylceramide in which the ceramide moiety is composed of a 24:1 fatty acid, a sphingosine base and a beta-D-galactosyl residue. It is a glycosylceramide and a 24:1 ceramide. It"
+        },
+        {
+          "smiles": "O=C(O)C[C@@H]1[C@@H](C(=O)O)NC[C@@H]1c1ccc(C(=O)O)nc1O",
+          "ref": "The molecule is a pyrrolidinecarboxylic acid that is siolated from the poisonous mushroom Clitocybe amoenolens. It has a role as a NMDA receptor agonist, a fungal metabolite and a neurotoxin. It is a pyrrolidinecarboxylic acid, a tricarboxylic acid and a pyridone. It derives from a L-proline.",
+          "hyp": "The molecule is a member of the class of 2-oxo-2H-1-benzopyran-7-ones that is 2-oxo-2H-1-benzopyran-7-one substituted by a 2-hydroxy-3-oxo-4-oxaz"
+        }
+      ]
+    },
+    "molgraft_frozen": {
+      "method": "molgraft_frozen",
+      "train_seconds": 644.6614499092102,
+      "learned_tanh_gate": -0.12261095643043518,
+      "test_nll": 1.3926790025499132,
+      "test_nll_wrong_rep": 1.4000838200251262,
+      "nll_wrong_minus_true": 0.0074048174752130436,
+      "nlg_metrics": {
+        "bleu2": 0.11025440833861783,
+        "bleu4": 0.06084206932160674,
+        "rouge1": 0.32735502132105376,
+        "rouge2": 0.15213197620065097,
+        "rougeL": 0.27198591137555034,
+        "meteor": NaN
+      },
+      "graph_verifiable_facts": {
+        "micro_fact_precision": 0.7464114832535885,
+        "micro_fact_recall": 0.2287390029325513,
+        "micro_fact_f1": 0.3501683501683502,
+        "total_mentions": 209,
+        "true_mentions": 156,
+        "hallucinated_mentions": 53
+      },
+      "sample_outputs": [
+        {
+          "smiles": "COC(=O)/C=C1/CC[C@H]2[C@@H]3CCC4=CC(=O)CC[C@]4(C)[C@H]3C(=O)C[C@]12C",
+          "ref": "The molecule is a steroid ester that is methyl (17E)-pregna-4,17-dien-21-oate substituted by oxo groups at positions 3 and 11. It is a 3-oxo-Delta(4) steroid, an 11-oxo steroid, a steroid ester and a methyl ester. It derives from a hydride of a pregnane.",
+          "hyp": "The molecule is a 3-oxo-1,2,3,4-tetrahydro-1,2,3,4-benzotriazin-1-yl compound that is a 3-oxo-1,2,3,4-tetrahydro-1,2"
+        },
+        {
+          "smiles": "COC1=C(Br)[C@H](O)[C@@]2(C=C1Br)CC(C(=O)NCCCCNC(=O)C1=NO[C@@]3(C=C(Br)C(=O)[C@H](Br)[C@H]3O)C1)=NO2",
+          "ref": "The molecule is an alklaoid obtained from the marine sponge Aplysinella. It has a role as an antineoplastic agent and a marine metabolite. It is a spiro compound, an alpha-bromoketone, an alkaloid, a secondary alcohol, an ether, a methylium and a monocarboxylic acid amide. It derives from a N-substituted putrescine.",
+          "hyp": "The molecule is a 1,3-dioxolane derivative that is the 1,3-dibromide of 1,3-dioxolane. It has a role as a human metabolite. It is a 1,3-dioxolane derivative, a 1,3-dib"
+        },
+        {
+          "smiles": "CSC[C@H]1O[C@H](O[C@H]2[C@H](O)[C@H](O)[C@@H](OC[C@H]3O[C@@H](O[C@@H]4[C@@H](OC[C@H]5O[C@H](OC[C@H]6OC(O)[C@@H](O)[C@@H]6O)[C@@H](O)[C@@H]5O[C@H]5O[C@H](CO)[C@@H](O)[C@@H]5O[C@@H]5O[C@H](CO)[C@@H](O)[C@@H]5O)O[C@H](CO)[C@H]4O)[C@@H](O)[C@@H]3O)O[C@@H]2CO)[C@H](O)[C@H]1O",
+          "ref": "The molecule is a branched octasaccharide derivative comprising one 5-deoxy-5-(methylsulfanyl)xylofuranose, one mannopyranose and six D-arabinofuranose units, in an assembly consisting of two of the arabinose residues linked alpha(1->5), with beta-arabinosyl-(1->2)-alpha-arabinosyl and 5-deoxy-5-(methylsulfanyl)-beta-xylofuranosyl-(1->4)-alpha-mannosyl-(1->5)-beta-arabinosyl-(1->2)-alpha-arabinosyl units linked to respectively the 3- and 5-positions of the arabinose residue distal from the reducing-end residue.",
+          "hyp": "The molecule is a glycosylated glycosphingolipid consisting of a ceramide (hexadecanoyl-1,2-dimyristoyl-sn-glycerol) and a beta-D-glucosyl-(1->3)-beta-D-glucosyl-(1->"
+        },
+        {
+          "smiles": "C[C@@H]1[C@H](O)[C@@H](C)/C=C/C=C/CC/C=C/C=C/C=C/C=C/C(O[C@H]2O[C@H](C)[C@@H](O)[C@H](N)[C@@H]2O)CC2O[C@](O)(CC(O)C(O)CCC(O)CC(O)CC(O)CC(=O)O[C@H]1C)CC(O)C2C(=O)O",
+          "ref": "The molecule is a polyene macrolide antibiotic; part of the nystatin complex produced by several Streptococcus species. It is a member of nystatins and a carboxylic acid.",
+          "hyp": "The molecule is a glycosphingolipid consisting of a ceramide (hexadecanoyl-1,2-dimyristoyl-sn-glycerol) and a beta-D-glucosyl residue. It has a role as a human metabolite. It is a glycosph"
+        },
+        {
+          "smiles": "O=C(O)C[C@@H]1[C@@H](C(=O)O)NC[C@@H]1c1ccc(C(=O)O)nc1O",
+          "ref": "The molecule is a pyrrolidinecarboxylic acid that is siolated from the poisonous mushroom Clitocybe amoenolens. It has a role as a NMDA receptor agonist, a fungal metabolite and a neurotoxin. It is a pyrrolidinecarboxylic acid, a tricarboxylic acid and a pyridone. It derives from a L-proline.",
+          "hyp": "The molecule is a 2-oxo-3-hydroxy-1,4-benzodioxin-6-yl ester that is the 2-oxo-3-hydroxy-1,4-benzodioxin-6-yl ester of 2-hydroxy-"
+        }
+      ]
+    },
+    "molgraft_lora": {
+      "method": "molgraft_lora",
+      "train_seconds": 794.7489974498749,
+      "learned_tanh_gate": 0.034835971891880035,
+      "test_nll": 1.0861032453794328,
+      "test_nll_wrong_rep": 1.0863309691822718,
+      "nll_wrong_minus_true": 0.00022772380283897498,
+      "nlg_metrics": {
+        "bleu2": 0.14271094714898674,
+        "bleu4": 0.08406026028987702,
+        "rouge1": 0.3575382881873379,
+        "rouge2": 0.1792043015862323,
+        "rougeL": 0.2921089680668947,
+        "meteor": NaN
+      },
+      "graph_verifiable_facts": {
+        "micro_fact_precision": 0.7904411764705882,
+        "micro_fact_recall": 0.3152492668621701,
+        "micro_fact_f1": 0.45073375262054505,
+        "total_mentions": 272,
+        "true_mentions": 215,
+        "hallucinated_mentions": 57
+      },
+      "sample_outputs": [
+        {
+          "smiles": "COC(=O)/C=C1/CC[C@H]2[C@@H]3CCC4=CC(=O)CC[C@]4(C)[C@H]3C(=O)C[C@]12C",
+          "ref": "The molecule is a steroid ester that is methyl (17E)-pregna-4,17-dien-21-oate substituted by oxo groups at positions 3 and 11. It is a 3-oxo-Delta(4) steroid, an 11-oxo steroid, a steroid ester and a methyl ester. It derives from a hydride of a pregnane.",
+          "hyp": "The molecule is a steroid that is 17alpha-hydroxyprogesterone in which the hydroxy group at position 17 is replaced by a methoxy group. It has a role as a human metabolite. It is a steroid, a methyl ether and a hydroxy steroid. It derives from a"
+        },
+        {
+          "smiles": "COC1=C(Br)[C@H](O)[C@@]2(C=C1Br)CC(C(=O)NCCCCNC(=O)C1=NO[C@@]3(C=C(Br)C(=O)[C@H](Br)[C@H]3O)C1)=NO2",
+          "ref": "The molecule is an alklaoid obtained from the marine sponge Aplysinella. It has a role as an antineoplastic agent and a marine metabolite. It is a spiro compound, an alpha-bromoketone, an alkaloid, a secondary alcohol, an ether, a methylium and a monocarboxylic acid amide. It derives from a N-substituted putrescine.",
+          "hyp": "The molecule is a member of the class of 1,2,3,4,5,6,7,8-octahydro-1,3,5,7,8,9-hexafluoro-2,4,6-trimethyl-1,2,3,4,"
+        },
+        {
+          "smiles": "CSC[C@H]1O[C@H](O[C@H]2[C@H](O)[C@H](O)[C@@H](OC[C@H]3O[C@@H](O[C@@H]4[C@@H](OC[C@H]5O[C@H](OC[C@H]6OC(O)[C@@H](O)[C@@H]6O)[C@@H](O)[C@@H]5O[C@H]5O[C@H](CO)[C@@H](O)[C@@H]5O[C@@H]5O[C@H](CO)[C@@H](O)[C@@H]5O)O[C@H](CO)[C@H]4O)[C@@H](O)[C@@H]3O)O[C@@H]2CO)[C@H](O)[C@H]1O",
+          "ref": "The molecule is a branched octasaccharide derivative comprising one 5-deoxy-5-(methylsulfanyl)xylofuranose, one mannopyranose and six D-arabinofuranose units, in an assembly consisting of two of the arabinose residues linked alpha(1->5), with beta-arabinosyl-(1->2)-alpha-arabinosyl and 5-deoxy-5-(methylsulfanyl)-beta-xylofuranosyl-(1->4)-alpha-mannosyl-(1->5)-beta-arabinosyl-(1->2)-alpha-arabinosyl units linked to respectively the 3- and 5-positions of the arabinose residue distal from the reducing-end residue.",
+          "hyp": "The molecule is a branched oligosaccharide consisting of a beta-D-galactosyl-(1->3)-beta-D-galactosyl-(1->4)-beta-D-galactosyl-(1->4)-beta-D-galactosyl-(1->4)-beta-D"
+        },
+        {
+          "smiles": "C[C@@H]1[C@H](O)[C@@H](C)/C=C/C=C/CC/C=C/C=C/C=C/C=C/C(O[C@H]2O[C@H](C)[C@@H](O)[C@H](N)[C@@H]2O)CC2O[C@](O)(CC(O)C(O)CCC(O)CC(O)CC(O)CC(=O)O[C@H]1C)CC(O)C2C(=O)O",
+          "ref": "The molecule is a polyene macrolide antibiotic; part of the nystatin complex produced by several Streptococcus species. It is a member of nystatins and a carboxylic acid.",
+          "hyp": "The molecule is a glycosylceramide in which the ceramide component is 1-O-octadecanoyl-2-hydroxy-sn-glycero-3-phosphoethanolamine and the glycosyl residue is beta-D-glucoside. It has a role as a"
+        },
+        {
+          "smiles": "O=C(O)C[C@@H]1[C@@H](C(=O)O)NC[C@@H]1c1ccc(C(=O)O)nc1O",
+          "ref": "The molecule is a pyrrolidinecarboxylic acid that is siolated from the poisonous mushroom Clitocybe amoenolens. It has a role as a NMDA receptor agonist, a fungal metabolite and a neurotoxin. It is a pyrrolidinecarboxylic acid, a tricarboxylic acid and a pyridone. It derives from a L-proline.",
+          "hyp": "The molecule is a member of the class of 2-oxo-1,2,3,4-tetrahydropyridines that is 2-oxo-1,2,3,4-tetrahydropyridine substituted by a 2-(carboxymethylam"
+        }
+      ]
+    }
+  }
+}

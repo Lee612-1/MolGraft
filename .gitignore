@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# OS & Editors
+.DS_Store
+.vscode/
+.idea/
+
+# LaTeX build artifacts
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+
+# Large local caches, checkpoints, data, and legacy archive
+legacy_v1/
+models/
+data/
+checkpoints/
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.ckpt
