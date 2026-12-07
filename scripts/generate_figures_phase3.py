@@ -51,48 +51,45 @@ def make_fig3():
     q3d = load("results/phase3/qwen3_8b_unimol_3d/phase3_moleculenet_results.json")
     q3d_qm9 = load("results/phase3/qwen3_8b_unimol_3d/phase3_qm9_results.json")
     l3d = load("results/phase3/llama31_8b_unimol_3d/phase3_moleculenet_results.json")
+    dsweep = load("results/phase3/qwen3_8b_unimol_3d/phase3_depth_sweep_results.json")
 
-    fig, axes = plt.subplots(1, 3, figsize=(13.8, 3.78), gridspec_kw={"width_ratios": [1.14, 1.14, 1.12]})
+    fig, axes = plt.subplots(1, 3, figsize=(13.8, 3.78), gridspec_kw={"width_ratios": [1.15, 1.13, 1.12]})
     plt.subplots_adjust(wspace=0.29, left=0.050, right=0.985, top=0.84, bottom=0.20)
 
     # ------------------------------------------------------------------
-    # Panel (a): Cross-Encoder & Cross-Family BACE AUROC (3 seeds)
+    # Panel (a): 6-Depth Downstream Sweep on Frozen Qwen3-8B + 3D Uni-Mol
     # ------------------------------------------------------------------
     ax = axes[0]
-    groups = [
-        ("Qwen3-8B\n+ 2D STM", q2d),
-        ("Qwen3-8B\n+ 3D Uni-Mol", q3d),
-        ("Llama-3.1-8B\n+ 3D Uni-Mol", l3d),
-    ]
-    bar_methods = [
-        ("layer0_frozen", "Layer-0 Frz", C_YELLOW),
-        ("molgraft_frozen", "MolGraft-Frz", C_SKY),
-        ("layer0_lora", "Layer-0+LoRA", C_ORANGE),
-        ("molgraft_lora", "MolGraft-LoRA", C_BLUE),
-        ("smiles_lora", "SMILES-LoRA", C_GRAY),
-    ]
-    x = np.arange(len(groups))
-    n_m = len(bar_methods)
+    depths = [0, 4, 8, 12, 18, 27]
+    rel_d = [100.0 * d / 36.0 for d in depths]
+    bace_m = [100.0 * dsweep["tasks"]["bace"][str(d)]["mean"] for d in depths]
+    bace_s = [100.0 * dsweep["tasks"]["bace"][str(d)]["std_ddof0"] for d in depths]
+    bbbp_m = [100.0 * dsweep["tasks"]["bbbp"][str(d)]["mean"] for d in depths]
+    bbbp_s = [100.0 * dsweep["tasks"]["bbbp"][str(d)]["std_ddof0"] for d in depths]
+    avg_m = [0.5 * (a + b) for a, b in zip(bace_m, bbbp_m)]
+
+    ax.axvspan(10, 28, color="#E4F3FA", alpha=0.88, zorder=0)
+    ax.axvline(100.0 * 8 / 36.0, color=C_BLUE, ls="--", lw=1.1, alpha=0.75, zorder=1)
+    ax.errorbar(rel_d, bbbp_m, yerr=bbbp_s, color=C_GREEN, marker="s", markersize=5.0, lw=1.8, capsize=2.5, label="BBBP AUROC (Frozen)")
+    ax.errorbar(rel_d, bace_m, yerr=bace_s, color=C_ORANGE, marker="o", markersize=5.0, lw=1.9, capsize=2.5, label="BACE AUROC (Frozen)")
+    ax.plot(rel_d, avg_m, color=C_BLUE, marker="D", markersize=5.2, lw=2.1, ls="-.", label="2-Task Mean (Peak at L*=8)")
+    ax.annotate(
+        "L*=8 Peak\n(87.1% mean)",
+        xy=(100.0 * 8 / 36.0, avg_m[2]), xytext=(26.0, 76.2),
+        fontsize=6.9, fontweight="bold", color=C_BLUE,
+        arrowprops=dict(arrowstyle="->", color=C_BLUE, lw=0.95),
+        bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="#B0C4D8", alpha=0.94),
+    )
+    ax.set_xticks(rel_d)
+    ax.set_xticklabels([f"L{d}" for d in depths], fontsize=7.6)
+    ax.set_xlabel("Graft Injection Depth (Qwen3-8B, 36L)")
+    ax.set_ylabel("Test AUROC (%) — 3 Seeds")
+    ax.set_xlim(-4, 79)
+    ax.set_ylim(74.5, 93.2)
+    ax.grid(True, ls="--", alpha=0.28)
+    ax.legend(loc="lower right", fontsize=6.4, frameon=True, framealpha=0.93)
+    ax.set_title("(a) 6-Depth Downstream Sweep (Qwen3+3D)", fontweight="bold", pad=6)
     w = 0.155
-    for idx, (mk, lbl, col) in enumerate(bar_methods):
-        means, stds = [], []
-        for _, ds in groups:
-            vals = [100.0 * r["test_metrics"]["auroc"] for r in ds["llm_methods"]["bace"][mk]]
-            means.append(np.mean(vals))
-            stds.append(np.std(vals, ddof=0))
-        offset = (idx - (n_m - 1) / 2.0) * w
-        ax.bar(
-            x + offset, means, width=w * 0.94, yerr=stds, capsize=2.0,
-            color=col, alpha=0.92, label=lbl, edgecolor="white", linewidth=0.4,
-            error_kw={"elinewidth": 0.75},
-        )
-    ax.set_xticks(x)
-    ax.set_xticklabels([g[0] for g in groups], fontsize=7.6)
-    ax.set_ylabel("BACE Test AUROC (%) — 3 Seeds")
-    ax.set_ylim(58, 96)
-    ax.grid(True, axis="y", ls="--", alpha=0.28)
-    ax.legend(loc="upper right", ncol=2, fontsize=6.1, frameon=True, framealpha=0.92, columnspacing=0.8)
-    ax.set_title("(a) BACE Across Encoders & LLM Families", fontweight="bold", pad=6)
 
     # ------------------------------------------------------------------
     # Panel (b): Qwen3-8B + 3D Uni-Mol Physicochemical & Quantum RMSE (↓)
@@ -201,7 +198,7 @@ def make_fig3():
 
     ax.set_xlabel("3-Seed Mean NLP Retention $\\Delta$ (ARC+MMLU, pp)")
     ax.set_ylabel("BACE Test AUROC (%) — 3 Seeds")
-    ax.set_xlim(-5.25, 0.55)
+    ax.set_xlim(-6.55, 1.10)
     ax.set_ylim(63, 95.5)
     ax.grid(True, ls="--", alpha=0.28)
     ax.set_title("(c) 3-Seed NLP Retention vs. Gain (2 Families)", fontweight="bold", pad=6)

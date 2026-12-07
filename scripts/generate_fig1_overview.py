@@ -134,7 +134,7 @@ def make_fig1():
     arrow(ax, 10.75, 2.55, 11.00, 2.55, color="#9AA8B8", lw=2.0, ms=12)
 
     # Panel Titles
-    ax.text(2.20, 4.66, "1. Discovery: Early Reading Window", ha="center", va="center",
+    ax.text(2.20, 4.66, "1. Discovery: Early Injection Window", ha="center", va="center",
             fontsize=11.5, fontweight="bold", color=C_DARK)
     ax.text(7.62, 4.66, "2. MolGraft: Frozen Replacement & Cross-Family Bridge", ha="center", va="center",
             fontsize=11.5, fontweight="bold", color=C_DARK)
@@ -160,7 +160,7 @@ def make_fig1():
     # Reading Window L* (glowing highlight)
     rbox(ax, sx - 0.06, 1.49, sw + 0.12, 0.64, "#A7EFE4", "#36B8A6", lw=0.0, r=0.14, alpha=0.45, zorder=2)
     rbox(ax, sx, 1.53, sw, 0.56, C_TEAL_BG, C_TEAL, lw=1.8, r=0.10, zorder=3)
-    ax.text(sx + sw / 2, 1.81, "Reading\nWindow $L^*$", ha="center", va="center",
+    ax.text(sx + sw / 2, 1.81, "Injection\nWindow $L^*$", ha="center", va="center",
             fontsize=9.0, fontweight="bold", color="#0F4D44", linespacing=1.1, zorder=4)
     ax.text(0.54, 1.81, "Peaks\n0–23%", ha="center", va="center", fontsize=7.8, fontweight="bold", color=C_TEAL, linespacing=1.05)
 
@@ -187,9 +187,9 @@ def make_fig1():
     xs = np.linspace(0, 1, 60)
     y_cka = 0.86 - 0.05 * xs
     ax.plot(cx0 + xs * cw, cy0 + y_cka * ch, color="#D48C17", lw=2.0, ls="--", zorder=5)
-    # Pair-flip curve (peaks early at ~0.24, drops to 0 by 0.62)
-    y_flip = 0.76 * np.exp(-((xs - 0.24) / 0.14) ** 2) * (xs < 0.68)
-    y_flip = np.where(xs > 0.62, 0.015, y_flip)
+    # Pair-flip schematic curve (moderate at L0, peaks at L*~0.24, drops to 0 by 0.62)
+    y_flip = 0.78 * np.exp(-((xs - 0.23) / 0.24) ** 2) * (xs < 0.62)
+    y_flip = np.where(xs >= 0.56, 0.015, y_flip)
     ax.plot(cx0 + xs * cw, cy0 + y_flip * ch, color=C_TEAL, lw=2.3, zorder=6)
     ax.fill_between(cx0 + xs * cw, cy0, cy0 + y_flip * ch, color=C_TEAL, alpha=0.14, zorder=4)
     # Labels on inset

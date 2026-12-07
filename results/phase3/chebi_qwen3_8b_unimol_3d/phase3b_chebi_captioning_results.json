@@ -18,7 +18,7 @@
         "rouge1": 0.2682084908957664,
         "rouge2": 0.05396757092263079,
         "rougeL": 0.1855125818779091,
-        "meteor": NaN
+        "meteor": null
       },
       "graph_verifiable_facts": {
         "micro_fact_precision": 0.8352059925093633,
@@ -69,7 +69,7 @@
         "rouge1": 0.35530487298061736,
         "rouge2": 0.17567374974369035,
         "rougeL": 0.2884598990261585,
-        "meteor": NaN
+        "meteor": null
       },
       "graph_verifiable_facts": {
         "micro_fact_precision": 0.8445378151260504,
@@ -120,7 +120,7 @@
         "rouge1": 0.2972377398401125,
         "rouge2": 0.11867065219199788,
         "rougeL": 0.2393804182411543,
-        "meteor": NaN
+        "meteor": null
       },
       "graph_verifiable_facts": {
         "micro_fact_precision": 0.6104513064133017,
@@ -171,7 +171,7 @@
         "rouge1": 0.3550082666454139,
         "rouge2": 0.17704464132816172,
         "rougeL": 0.28737330119243054,
-        "meteor": NaN
+        "meteor": null
       },
       "graph_verifiable_facts": {
         "micro_fact_precision": 0.8065843621399177,
@@ -222,7 +222,7 @@
         "rouge1": 0.32735502132105376,
         "rouge2": 0.15213197620065097,
         "rougeL": 0.27198591137555034,
-        "meteor": NaN
+        "meteor": null
       },
       "graph_verifiable_facts": {
         "micro_fact_precision": 0.7464114832535885,
@@ -273,7 +273,7 @@
         "rouge1": 0.3575382881873379,
         "rouge2": 0.1792043015862323,
         "rougeL": 0.2921089680668947,
-        "meteor": NaN
+        "meteor": null
       },
       "graph_verifiable_facts": {
         "micro_fact_precision": 0.7904411764705882,

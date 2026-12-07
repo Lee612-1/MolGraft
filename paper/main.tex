@@ -15,8 +15,12 @@
 \usepackage{subcaption}
 \usepackage{enumitem}
 \usepackage{url}
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.80}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.80}
 
-\title{\textsc{MolGraft}: Where Frozen LLMs Read 2D and 3D Molecular Representations}
+\title{\textsc{MolGraft}: Effective Injection Windows for Transferable 2D and 3D Molecular Interfaces in Frozen LLMs}
 
 \author{Anonymous ACL 2027 Submission}
 
@@ -24,7 +28,7 @@
 \maketitle
 
 \begin{abstract}
-General-domain large language models (LLMs) usually read molecules as 1D text strings (SMILES), which vary across equivalent spellings and omit 3D geometry. Multimodal molecular LLMs typically attach 2D or 3D structure encoders at the LLM's input embeddings (Layer~0), often pooling features or fine-tuning the backbone. We ask a prior mechanistic question: \emph{where and how do frozen LLMs actually read molecular structure?} Across four open-weight LLMs from three families (\textsc{Qwen3-8B}, \textsc{Qwen2.5-7B}, \textsc{Gemma-3-12B}, \textsc{Llama-3.1-8B}), we uncover a sharp dissociation between representational similarity and causal usability. Although distinct LLM families organize molecules similarly after controlling surface confounds, patching per-atom states into neutral placeholders peaks in causal pair-flip accuracy inside an \emph{early-mid reading window} ($0$--$23\%$ depth) and drops to zero by $50$--$68\%$ depth; across all six sampled \textsc{Qwen3} depths, frozen pooled slots fail ($\le 2.7\%$). Guided by this test, we introduce \textbf{\textsc{MolGraft}}, which grafts per-atom 2D/3D encoder features directly into each model's selected reading layer $L^*$. Using placeholders alone on $100\%$ frozen \textsc{Qwen3-8B}, 3D \textsc{MolGraft} matches native hidden-state reinjection; a closed-form affine bridge fitted to paired atom states ports the interface across families without target backpropagation ($16/16$ cross-family, $24/24$ overall wins); and on downstream property tasks, $L^*$ cross-attention beats matched Layer-0 injection in $14/15$ frozen and $14/15$ LoRA settings while guaranteeing exact zero inactive general-NLP drift when frozen. Code is available at \url{https://github.com/Lee612-1/MolGraft}.
+General-domain large language models (LLMs) usually read molecules as 1D SMILES strings, which vary across equivalent spellings and omit 3D geometry. Multimodal molecular LLMs typically attach 2D or 3D encoders at the input embedding layer (Layer~0), leaving injection depth and granularity underexplored. Across four open-weight LLMs from three families (\textsc{Qwen3-8B}, \textsc{Qwen2.5-7B}, \textsc{Gemma-3-12B}, \textsc{Llama-3.1-8B}), activation patching on minimal chemical edits shows that patching per-atom states into the molecule span is most effective in the first quarter of the network ($0$--$23\%$ depth) and drops to $0\%$ by mid-depth, despite strong cross-family representational similarity deeper in the network. On \textsc{Qwen3-8B}, real-SMILES molecule-span ablation and post-molecule suffix patching reveal a sharp routing transition between $33\%$ and $50\%$ depth, where molecule-span injection loses effect as suffix states become sufficient to recover the edit response. Guided by this mechanism, we introduce \textbf{\textsc{MolGraft}}, which injects per-atom 2D/3D features at each model's validation-selected layer $L^*$. Using neutral placeholders in place of SMILES, 3D \textsc{MolGraft} matches native SMILES hidden-state reinjection on pair-flip accuracy for $100\%$ frozen \textsc{Qwen3-8B}. A closed-form regularized affine bridge ports a frozen interface across LLM families without target backpropagation---winning all 24/24 evaluated settings and outperforming both centered orthogonal Procrustes and a 5,000-molecule target-trained projector on \textsc{Llama-3.1}. For supervised property prediction, $L^*$ cross-attention beats capacity-matched Layer-0 placement in 14/15 frozen and 14/15 LoRA settings with exact zero inactive drift under frozen bypass. Code is available at \url{https://github.com/Lee612-1/MolGraft}.
 \end{abstract}
 
 \section{Introduction}
@@ -33,64 +37,44 @@ General-domain large language models (LLMs) usually read molecules as 1D text st
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.88\textwidth]{figures/fig1_overview.pdf}
-    \caption{\textbf{Overview of our discovery and \textsc{MolGraft}.} \textbf{(1)~Discovery:} Minimal-edit patching locates an early-mid reading window (peaks at $0$--$23\%$ depth) and selects each model's interior injection layer $L^*$ on validation edit pairs; frozen pooled slots collapse on \textsc{Qwen3} ($\le 2.7\%$), and mid-to-late layers drop to $0\%$ by $50$--$68\%$ depth despite high centered kernel alignment (CKA). \textbf{(2)~Frozen Transfer:} \textsc{MolGraft} injects per-atom 2D/3D features at $L^*$ into neutral placeholders and bridges them across frozen LLM families without target backpropagation. \textbf{(3)~Downstream Graft:} Cross-attention at $L^*$ with a zero-initialized gate beats Layer~0 and guarantees $0.0\%$ inactive drift when frozen.}
+    \caption{\textbf{Overview of our mechanistic discovery and \textsc{MolGraft}.} \textbf{(1)~Locate the window:} Minimal-edit patching finds an early-mid \emph{injection window} (test peaks $0$--$23\%$ depth; inset is a schematic illustration) and selects each model's target layer $L^*$ on validation edits, while molecule-span steering drops to $0\%$ by $50$--$68\%$ depth. \textbf{(2)~Transfer the projector:} \textsc{MolGraft} injects per-atom 2D/3D features at $L^*$ into placeholders and bridges them across frozen LLM families without target backpropagation. \textbf{(3)~Fuse with SMILES:} Zero-gated cross-attention at $L^*$ beats matched Layer~0 and guarantees $0.0\%$ inactive drift via frozen bypass.}
     \label{fig:overview}
 \end{figure*}
 
-Large language models (LLMs) can already answer chemistry questions when molecules are written as SMILES---a compact 1D string notation that serializes a chemical graph into text \citep{weininger1988smiles,taylor2022galactica,yu2024llasmol}. Yet SMILES is an awkward interface for molecular structure: a single molecule admits many distinct but chemically identical spellings \citep{bjerrum2017smiles}, and 1D strings omit explicit 3D atomic coordinates (conformers) that govern physical and quantum properties \citep{zhou2023unimol}. Conversely, specialized 2D graph neural networks \citep{liu2023moleculestm} and 3D geometric transformers \citep{zhou2023unimol} natively capture molecular topology and geometry, but lack broad linguistic reasoning.
+Large language models (LLMs) can answer chemistry questions about molecules written as SMILES, a 1D string encoding of a chemical graph \citep{weininger1988smiles,taylor2022galactica,yu2024llasmol}. Yet SMILES is an awkward structural interface: one molecule admits many chemically identical spellings \citep{bjerrum2017smiles}, and 1D strings omit explicit 3D coordinates (conformers) that govern physical and quantum properties \citep{zhou2023unimol}. Conversely, specialized 2D graph encoders \citep{liu2023moleculestm} and 3D geometric transformers \citep{zhou2023unimol} capture molecular structure natively, but lack general linguistic reasoning.
 
-To combine both worlds, most multimodal molecular LLMs---\textsc{MolCA} \citep{liu2023molca}, \textsc{3D-MoLM} \citep{li20243dmolm}, \textsc{InstructMol} \citep{cao2025instructmol}, \textsc{LLaMo} \citep{park2024llamo}, and \textsc{HIGHT} \citep{chen2025hight}---follow vision--language interfaces \citep{li2023blip2,liu2023llava} by injecting projected tokens at the input embedding layer (\textbf{Layer~0}), via either pooled Q-Former queries (\textsc{MolCA}/\textsc{3D-MoLM}) or node/hierarchical graph tokens (\textsc{InstructMol}/\textsc{HIGHT}), typically paired with backbone fine-tuning. Yet high representational similarity does not guarantee that a frozen LLM can \emph{use} injected states. This leaves three foundational questions open:
-\begin{enumerate}[nosep,leftmargin=*]
-    \item \textbf{Where and how do frozen LLMs read molecules?} Do LLMs consume structural features at Layer~0 or deeper inside the network, and can frozen pooled slots preserve local chemistry?
-    \item \textbf{Are molecular spaces portable across families?} If distinct LLM families converge on similar internal molecular geometry \citep{huh2024platonic}, can one frozen molecular interface transfer across families without target backpropagation?
-    \item \textbf{Can grafting improve downstream tasks without harming general NLP?} Can we integrate 2D/3D structure non-destructively---preserving general reasoning when frozen and inactive while beating Layer-0 injection under fine-tuning?
-\end{enumerate}
+Most multimodal molecular LLMs \citep{liu2023molca,li20243dmolm,cao2025instructmol,park2024llamo,chen2025hight} follow vision--language interfaces \citep{li2023blip2,liu2023llava} by injecting projected tokens at the input embedding layer (\textbf{Layer~0}), typically paired with backbone fine-tuning. Yet representational similarity does not guarantee that a frozen LLM can \emph{causally use} injected states. We ask three questions: (1)~where and at what granularity can a frozen LLM absorb injected molecular states? (2)~if distinct LLM families share internal molecular geometry \citep{huh2024platonic}, can one frozen interface transfer across families without target backpropagation? and (3)~does grafting at the discovered layer $L^*$ outperform capacity-matched Layer-0 integration downstream while preserving base NLP behavior when inactive?
 
-\paragraph{Roadmap (Figure~\ref{fig:overview}).}
-We study four LLMs from three families (\textsc{Qwen3-8B}, \textsc{Qwen2.5-7B}, \textsc{Gemma-3-12B}, \textsc{Llama-3.1-8B}) with 1D, 2D, and 3D molecular encoders. \textbf{First (\S\ref{sec:reading})}, residualized centered kernel alignment (CKA) and minimal-edit patching reveal that LLM families share reading-window geometry, yet causal reading requires per-atom resolution inside an early-mid window ($0$--$23\%$ peaks; $0\%$ by $50$--$68\%$), while probes show external encoders aid mainly physical/quantum regression. \textbf{Second (\S\ref{sec:molgraft})}, \textsc{MolGraft} tests \emph{zero-SMILES replacement}: injecting per-atom 2D/3D features at validation-selected $L^*$ into neutral placeholders matches native 3D reinjection on frozen \textsc{Qwen3} and transfers across frozen families via a closed-form affine bridge ($24/24$ overall, $16/16$ cross-family). \textbf{Third (\S\ref{sec:downstream})}, we test \emph{downstream integration} alongside SMILES via zero-gated cross-attention at $L^*$, beating matched Layer~0 in $14/15$ frozen ($0.00$ pp inactive drift) and $14/15$ LoRA settings plus frozen \textsc{ChEBI-20} captioning.
+\paragraph{Contributions (Figure~\ref{fig:overview}).}
+Evaluating four open-weight LLMs across three families (\textsc{Qwen3-8B}, \textsc{Qwen2.5-7B}, \textsc{Gemma-3-12B}, \textsc{Llama-3.1-8B}) with 1D, 2D, and 3D encoders, we establish:
+\begin{itemize}[nosep,leftmargin=*]
+    \item \textbf{Early-Mid Injection Window \& Routing Transition (\S\ref{sec:analysis}):} Per-atom causal patching peaks in the first quarter of each LLM ($0$--$23\%$ depth, including Layer~0 on \textsc{Qwen2.5}) and drops to $0.0\%$ pair-flip ($95$--$100\%$ logit-margin drop) by $50$--$68\%$ depth. On \textsc{Qwen3-8B}, real-SMILES ablation and post-molecule suffix patching expose a sharp routing transition between $33\%$ and $50\%$ depth explaining why molecule-span injection closes.
+    \item \textbf{Frozen Replacement \& Cross-Family Transfer (\S\ref{sec:method}, \S\ref{sec:exp_transfer}):} \textsc{MolGraft} injects contextual per-atom 2D/3D features at $L^*$, matching native SMILES hidden-state reinjection on pair-flip accuracy for $100\%$ frozen \textsc{Qwen3-8B} in 3D using placeholders alone, and ports across families via a closed-form affine bridge without target backpropagation ($24/24$ overall, $16/16$ cross-family wins; outperforming centered orthogonal Procrustes and a $5{,}000$-molecule target projector on \textsc{Llama-3.1}).
+    \item \textbf{Downstream Placement Validation (\S\ref{sec:exp_downstream}):} Zero-gated cross-attention at $L^*$ beats capacity-matched Layer-0 means in $14/15$ frozen ($0.0$ pp inactive drift) and $14/15$ LoRA settings across two encoders and two families, peaks at $L^*{=}8$ in a 6-depth downstream sweep, and boosts frozen \textsc{ChEBI-20} captioning BLEU-4 by $+68\%$ (2D) and $+34\%$ (3D).
+\end{itemize}
 
 \section{Related Work}
 \label{sec:related}
 
 \paragraph{Chemical and Multimodal Molecular LLMs.}
-Pretrained molecular models span SMILES encoders (\textsc{ChemBERTa}, \citealp{chithrananda2020chemberta}; \textsc{MoLFormer}, \citealp{ross2022molformer}), cross-modal retrieval (\textsc{Text2Mol}, \citealp{edwards2021text2mol}), and joint molecule--text language models (\textsc{KV-PLM}, \citealp{zeng2022kvplm}; \textsc{MolT5}, \citealp{edwards2022molt5}; \textsc{BioT5+}, \citealp{pei2024biot5plus}), alongside scientific/chemical LLMs and instruction suites (\textsc{Galactica}, \citealp{taylor2022galactica}; \textsc{Mol-Instructions}, \citealp{fang2024molinstructions}; \textsc{LlaSMol}, \citealp{yu2024llasmol}; \textsc{ChemLLM}, \citealp{zhang2024chemllm}; \textsc{ChemDFM}, \citealp{zhao2024chemdfm}). Multimodal systems adapt vision--language interfaces (frozen-LLM \textsc{BLIP-2}, \citealp{li2023blip2}; tuned \textsc{LLaVA}, \citealp{liu2023llava}) at Layer~0 via pooled Q-Formers (\textsc{MolCA}, \citealp{liu2023molca}; \textsc{3D-MoLM}, \citealp{li20243dmolm}; \textsc{GIT-Mol}, \citealp{liu2024gitmol}), node/motif/hierarchical graph tokens (\textsc{InstructMol}, \citealp{cao2025instructmol}; \textsc{LLaMo}, \citealp{park2024llamo}; \textsc{HIGHT}, \citealp{chen2025hight}; \textsc{MolX}, \citealp{le2024molx}; general-graph \textsc{GraphToken}, \citealp{perozzi2024graphtoken}), or preference/MoE tuning (\textsc{Mol-LLM}, \citealp{lee2025molllm}; \textsc{Omni-Mol}, \citealp{hu2025omnimol}). Our work is orthogonal: we pinpoint the \emph{causal depth} where frozen LLMs read molecules, showing why reading-window per-atom grafting beats matched Layer-0 placement.
+Pretrained molecular models span SMILES encoders (\textsc{ChemBERTa}, \citealp{chithrananda2020chemberta}; \textsc{MoLFormer}, \citealp{ross2022molformer}), cross-modal retrieval (\textsc{Text2Mol}, \citealp{edwards2021text2mol}), and joint molecule--text models (\textsc{KV-PLM}, \citealp{zeng2022kvplm}; \textsc{MolT5}, \citealp{edwards2022molt5}; \textsc{BioT5+}, \citealp{pei2024biot5plus}), alongside scientific/chemical LLMs and instruction suites (\textsc{Galactica}, \citealp{taylor2022galactica}; \textsc{Mol-Instructions}, \citealp{fang2024molinstructions}; \textsc{LlaSMol}, \citealp{yu2024llasmol}; \textsc{ChemLLM}, \citealp{zhang2024chemllm}; \textsc{ChemDFM}, \citealp{zhao2024chemdfm}). Multimodal systems adapt vision--language interfaces (frozen-LLM \textsc{BLIP-2}, \citealp{li2023blip2}; tuned \textsc{LLaVA}, \citealp{liu2023llava}) at Layer~0 via pooled Q-Formers (\textsc{MolCA}, \citealp{liu2023molca}; \textsc{3D-MoLM}, \citealp{li20243dmolm}; \textsc{GIT-Mol}, \citealp{liu2024gitmol}), node/motif/hierarchical graph tokens (\textsc{InstructMol}, \citealp{cao2025instructmol}; \textsc{LLaMo}, \citealp{park2024llamo}; \textsc{HIGHT}, \citealp{chen2025hight}; \textsc{MolX}, \citealp{le2024molx}; general-graph \textsc{GraphToken}, \citealp{perozzi2024graphtoken}), or preference/MoE tuning (\textsc{Mol-LLM}, \citealp{lee2025molllm}; \textsc{Omni-Mol}, \citealp{hu2025omnimol}). Our work is orthogonal: we identify \emph{where} frozen LLMs absorb molecular states and show why interior $L^*$ per-atom grafting beats matched Layer-0 placement.
 
 \paragraph{Interpretability, Latent Alignment, and Preservation.}
-Because observational probes can reflect probe memorization rather than model use \citep{hewitt2019control,belinkov2022probing}, interpretability combines intermediate-layer decoding \citep{belrose2023tunedlens} and causal mediation / activation patching \citep{vig2020causal,meng2022rome,zhang2024patching} with linear geometry \citep{park2024linear}. Cross-model alignment spans CKA \citep{kornblith2019cka}, model stitching \citep{lenc2015stitching,bansal2021stitching}, relative representations \citep{moschella2023relative}, the Platonic hypothesis \citep{huh2024platonic}, and training-free maps from orthogonal Procrustes \citep{schonemann1966procrustes,conneau2018muse} to \textsc{StateBridge} \citep{peng2026statebridge}, which maps final-layer states into input embeddings; \textsc{MolGraft} instead fits a regularized affine bridge between early-mid per-atom reading windows. Finally, continual tuning induces forgetting even under \textsc{LoRA} \citep{hu2022lora,luo2023forgetting,biderman2024lora}; pairing zero-initialized gated cross-attention \citep{alayrac2022flamingo,zhang2024llamaadapter} with reading-window placement guarantees exact base preservation when frozen and inactive.
+Because observational probes can reflect probe memorization rather than model use \citep{hewitt2019control,belinkov2022probing}, mechanistic interpretability pairs intermediate decoding \citep{belrose2023tunedlens} and causal mediation / activation patching \citep{vig2020causal,meng2022rome,zhang2024patching} with linear geometry \citep{park2024linear}. Cross-model alignment spans CKA \citep{kornblith2019cka}, model stitching \citep{lenc2015stitching,bansal2021stitching}, relative representations \citep{moschella2023relative}, the Platonic hypothesis \citep{huh2024platonic}, and closed-form maps from orthogonal Procrustes \citep{schonemann1966procrustes,conneau2018muse} to \textsc{StateBridge} \citep{peng2026statebridge}, which aligns final-layer states into input embeddings; \textsc{MolGraft} instead fits a regularized affine bridge between early-mid per-atom injection windows, handling cross-family norm differences and mismatched hidden widths. Finally, continual tuning induces forgetting even under \textsc{LoRA} \citep{hu2022lora,luo2023forgetting,biderman2024lora}, motivating zero-initialized gated cross-attention \citep{alayrac2022flamingo,zhang2024llamaadapter} at $L^*$. Below, we measure cross-model similarity and then intervene layer by layer to locate where molecular states actually change an answer.
 
-\section{How We Test Molecular Reading}
-\label{sec:setup}
+\section{Mechanistic Analysis of Molecular Injection}
+\label{sec:analysis}
 
-\paragraph{Models, Encoders, and Scaffold-Disjoint Registry.}
-We evaluate four open-weight LLMs across three families---\textsc{Qwen3-8B} ($36$L, $d{=}4096$; \citealp{yang2025qwen3}), \textsc{Qwen2.5-7B} ($28$L, $d{=}3584$; \citealp{qwen2024qwen25}), \textsc{Gemma-3-12B} ($48$L, $d{=}3840$; \citealp{gemma2025gemma3}), and \textsc{Llama-3.1-8B} ($32$L, $d{=}4096$; \citealp{dubey2024llama3})---paired with three frozen encoders: 1D \textsc{MoLFormer-XL} ($d{=}768$; \citealp{ross2022molformer}), 2D \textsc{MoleculeSTM} GIN ($d{=}300$; \citealp{liu2023moleculestm}), and 3D \textsc{Uni-Mol} ($d{=}512$; \citealp{zhou2023unimol}). \textsc{Uni-Mol} uses seeded RDKit ETKDGv3 + MMFF/UFF conformers \citep{riniker2015etkdg,wang2020etkdgv3} with 2D fallback above $90$ heavy atoms or on retrieval timeout (Appendix~\ref{app:3d_ablation}). To prevent train--test leakage of similar chemical skeletons, we group molecules by their shared core ring structure---their Bemis--Murcko \emph{scaffold} \citep{bemis1996scaffold}---and hold out entire groups for testing across \textsc{MoleculeNet} \citep{wu2018moleculenet} and \textsc{ChEBI-20} \citep{hastings2016chebi,edwards2021text2mol}. Our locked registry comprises four cohorts:
-(i)~\textbf{Geometry cohort}: $1{,}000$/$400$/$600$ cyclic-scaffold mols ($562/600$ within \textsc{MoLFormer}'s cap);
-(ii)~\textbf{Minimal-edit pairs}: $236$ val / $376$ test pairs ($111$ scaffold clusters; $50$ each adding aromatic Cl, F, OH, CN, NO$_2$, COOH, CONH$_2$, plus $26$ phenyl$\to$pyridine);
-(iii)~\textbf{Unlabeled pool}: $5{,}000$ distillation mols scaffold-disjoint from the reserved MoleculeNet, ChEBI, geometry, and edit holdouts (main transfer reuses nested anchors $N{\in}\{50,200,500,1000\}$; disjoint verification uses two unseen encoder-eligible slices $[5{,}000{:}6{,}000]$ and $[6{,}000{:}7{,}000]$, \texttt{overlap}$=0$); and
-(iv)~\textbf{Downstream / NLP}: \textsc{BBBP} ($197$), \textsc{BACE} ($152$), \textsc{ESOL} ($111$), \textsc{Lipo} ($420$), within-\textsc{QM9} scaffold-split \textsc{QM9} \citep{ramakrishnan2014qm9} ($\mu$, gap in eV: $3{,}000$ [$450$ test] probing; $2{,}000$ [$300$ test] tuning), \textsc{ChEBI-20} ($3{,}000$/$250$), \textsc{ARC} ($200$; \citealp{clark2018arc}), and the archived $232$-item stratified \textsc{MMLU} panel \citep{hendrycks2021mmlu}.
+\subsection{Diagnostic Protocol}
+\label{sec:protocol}
 
-\paragraph{Three Core Diagnostics in Plain Terms.}
-\textbf{(1)~Residualized CKA:} To test whether two models place the same molecules near one another beyond surface cues like size, we linearly regress out 13 covariates (SMILES length, heavy atoms, weight, rings, eight element counts, token count) before linear CKA and compare against 50 size-binned permutations (\texttt{heavy\_atoms//3} $\times$ ring indicator, reducing to size bins on cyclic mols).
-\textbf{(2)~Minimal-edit pair-flip patching:} Given a parent molecule $x^-$ without a carboxyl group and $x^+$ with `--COOH`, we query the frozen LLM on a target question (\emph{``Contains carboxyl?''}) and separately on an unchanged control (\emph{``Contains halogen?''}), replacing SMILES with neutral placeholders and overwriting layer-$L$ states. A \textbf{pair-flip} counts only when the model answers No for $x^-$ and Yes for $x^+$ (Yes--No logit margin $\le 0$, $>0$); \textbf{control accuracy} averages marginal parent and edited accuracies.
-\textbf{(3)~OpenSMILES atom alignment:} Each RDKit heavy atom maps to the last BPE token overlapping its element span (shared-token fraction $0.274$ on \textsc{Qwen}/\textsc{Llama}, $0.346$ on \textsc{Gemma}; $100\%$ on $306$ val and $487$ test edit mols). Per-atom patching overwrites $N_a$ placeholder positions before block $L$.
+We study four open-weight LLMs---\textsc{Qwen3-8B} ($36$L, $d{=}4096$; \citealp{yang2025qwen3}), \textsc{Qwen2.5-7B} ($28$L, $d{=}3584$; \citealp{qwen2024qwen25}), \textsc{Gemma-3-12B} ($48$L, $d{=}3840$; \citealp{gemma2025gemma3}), and \textsc{Llama-3.1-8B} ($32$L, $d{=}4096$; \citealp{dubey2024llama3})---with three frozen encoders: 1D \textsc{MoLFormer-XL} ($d{=}768$; \citealp{ross2022molformer}), 2D \textsc{MoleculeSTM} GIN ($d{=}300$; \citealp{liu2023moleculestm}), and 3D \textsc{Uni-Mol} ($d{=}512$; \citealp{zhou2023unimol}, using seeded RDKit ETKDGv3+MMFF/UFF conformers; \citealp{riniker2015etkdg,wang2020etkdgv3}). To prevent structural leakage, we group molecules by their core ring skeleton---their Bemis--Murcko \emph{scaffold} \citep{bemis1996scaffold}---and hold out entire scaffold groups for testing across a geometry cohort ($1{,}000$/$400$/$600$ cyclic mols) and $236$ val / $376$ test minimal-edit pairs ($111$ scaffold clusters across 8 chemical edits; details in Appendix~\ref{app:phase1b}). We apply three diagnostics:
 
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=0.80\textwidth]{figures/fig1_reading_window_dissociation.pdf}
-    \caption{\textbf{Where and how frozen LLMs read molecules (4 LLMs, 3 families).} \textbf{(a)}~Pair-flip accuracy peaks early ($0$--$23\%$) and hits $0.0\%$ by $50$--$68\%$, contrasting with high canonical residualized readout CKA (\textsc{Qwen3}$\leftrightarrow$\textsc{Llama}, dashed); on \textsc{Qwen3}, $K{=}8$ pooled slots stay $\le 2.7\%$. \textbf{(b)}~Zero-SMILES \textsc{MolGraft} ($L{=}8$) beats Layer-0 (\texttt{Align}), pooled slots, and verbose structured text. \textbf{(c)}~Gate-2 ($N{=}500$) cross-model per-edit transfer vs.\ element-shuffled bridge null.}
-    \label{fig:reading}
-\end{figure*}
-
-\section{Where and How Frozen LLMs Read Molecules}
-\label{sec:reading}
-
-\subsection{Shared Geometry Across LLM Families, Sharp Gap to 2D/3D Encoders}
-\label{sec:phase1a}
-
-Do different LLM families organize molecules the same way, and how close are they to 2D/3D molecular encoders? Table~\ref{tab:phase1a} compares all six LLM pairs (five cross-family, one within-\textsc{Qwen}) on the $600$ held-out geometry molecules at two sites: \emph{causal-layer atom-means} (averaged over aligned heavy atoms at each model's reading window $L^*$) and the fixed trailing readout token at validation-selected layer pairs.
-
-Surface cues indeed inflate raw similarity: even a TF--IDF character 2--3-gram baseline reaches $0.966$ CKA across distinct SMILES spellings (pairs of distinct strings per molecule, allowing canonical fallback if $<5$ randomizations exist). Yet after residualizing all 13 covariates, cross-family alignment stays far above size-binned nulls (Table~\ref{tab:phase1a}): causal-layer atom-mean residualized CKA reaches \textbf{0.765--0.937} on canonical SMILES and \textbf{0.665--0.827} across spellings (unresidualized intra-model cross-spelling CKA $0.929$--$0.969$, R@1 $62.7$--$73.7\%$). Validation-selected trailing-readout layer pairs clear nulls by $+19.0\sigma$ to $+38.3\sigma$ (though matched-depth \textsc{Gemma}--\textsc{Llama} readout CKA dips to $0.066$), and linear cross-family bridges recover up to $95.0\%$ canonical retrieval R@1 ($97.7\%$ within-\textsc{Qwen}).
-
-In contrast, comparing LLMs to specialized encoders reveals a wide \textbf{modality gap} (Table~\ref{tab:phase1a}): the 1D SMILES encoder (\textsc{MoLFormer-XL}) aligns substantially closer to LLMs than either 2D \textsc{MoleculeSTM} or 3D \textsc{Uni-Mol} on both raw CKA and retrieval. \emph{Takeaway:} LLM families share a closely aligned reading-window geometry, making cross-family translation tractable, while 2D/3D encoders require an explicit learned bridge.
+\begin{enumerate}[nosep,leftmargin=*]
+    \item \textbf{Residualized CKA:} To test whether two models organize molecules similarly beyond surface cues like size, we linearly regress out 13 covariates (SMILES length, heavy atoms, weight, rings, eight element counts, token count) before centered kernel alignment (CKA) and compare against 50 size-binned permutations.
+    \item \textbf{Minimal-Edit Causal Patching:} Take a parent molecule $x^-$ without a carboxyl group and $x^+$ with `--COOH` added. We query the frozen LLM on a target question (\emph{``Contains carboxyl?''}) and separately on an unchanged control (\emph{``Contains halogen?''}), replacing SMILES with neutral placeholders and overwriting layer-$L$ states. Let $m(x)$ be the Yes--No logit margin. Alongside thresholded \textbf{pair-flip accuracy} ($m(x^-){\le}0$ and $m(x^+){>}0$) and marginal \textbf{control accuracy}, we report continuous \textbf{mean margin shift} $\Delta m = m(x^+) - m(x^-)$, \textbf{directional accuracy} ($\mathbf{1}[\Delta m > 0]$), and \textbf{AUROC}.
+    \item \textbf{OpenSMILES Atom Alignment:} Each RDKit heavy atom maps to the last BPE token overlapping its element span ($100\%$ exact alignment on all $306$ val and $487$ test edit mols; shared-token statistics in Appendix~\ref{app:phase1b}). Per-atom injection overwrites $N_a$ placeholder positions before block $L$.
+\end{enumerate}
 
 \begin{table}[t]
 \centering
@@ -117,70 +101,95 @@ Qwen3 $\leftrightarrow$ Gemma3 & 0.765 (.164) & 0.665 (.153) & .368 & 0.541 (.22
 2D \textsc{MoleculeSTM} ($n{=}600$) & \multicolumn{2}{c}{0.242--0.281} & \multicolumn{2}{c}{9.8\%--19.5\%} \\
 \bottomrule
 \end{tabular}}
-\caption{\textbf{Cross-Model Molecular Geometry ($n{=}600$ test molecules).} Left: 13-covariate residualized canonical (Can.) and cross-spelling (XSp.) CKA with 50-permutation size-binned nulls, plus unresidualized cross-spelling mutual-$k$NN ($k{=}10$) on causal-layer atom-means ($L^*$: Qwen3@8, Qwen2.5@3, Gemma3@5, Llama3.1@4). Right: fixed trailing-readout token at validation-selected layer pairs ($^\dagger$within-family). Encoder rows report separate per-layer maxima.}
+\caption{\textbf{Cross-Model Molecular Geometry ($n{=}600$ test molecules).} Top-left: 13-covariate residualized canonical (Can.) and cross-spelling (XSp.) CKA with 50-permutation size-binned nulls, plus unresidualized cross-spelling mutual-$k$NN ($k{=}10$) on causal-layer atom-means ($L^*$: Qwen3@8, Qwen2.5@3, Gemma3@5, Llama3.1@4). Top-right: fixed trailing-readout token at validation-selected layer pairs ($^\dagger$within-family). Bottom block: best-layer raw CKA and encoder-to-LLM retrieval R@1.}
 \label{tab:phase1a}
 \end{table}
 
-\subsection{An Early-Mid Per-Atom Reading Window and Geometry--Causality Dissociation}
+\subsection{Shared Cross-Family Geometry vs.\ Modality Gap}
+\label{sec:phase1a}
+
+Across six LLM pairs and $600$ held-out geometry molecules (Table~\ref{tab:phase1a}), surface cues inflate raw similarity (character 2--3-gram TF--IDF reaches $0.966$ cross-spelling CKA), yet residualizing all 13 covariates leaves strong cross-family alignment far above size-binned nulls: causal-layer atom-mean residualized CKA reaches \textbf{0.765--0.937} on canonical SMILES and \textbf{0.665--0.827} across distinct spellings, while validation-selected readout pairs clear nulls by $+19.0\sigma$ to $+38.3\sigma$ and linear bridges recover up to $95.0\%$ cross-family canonical retrieval R@1 ($97.7\%$ within-\textsc{Qwen}). By contrast, 1D \textsc{MoLFormer-XL} aligns substantially closer to LLMs than either 2D \textsc{MoleculeSTM} or 3D \textsc{Uni-Mol} on both raw CKA and retrieval. \emph{Takeaway:} LLM families share a closely aligned early-mid molecular geometry---making linear cross-family translation tractable---whereas 2D/3D encoders require an explicit learned bridge.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.90\textwidth]{figures/fig1_reading_window_dissociation.pdf}
+    \caption{\textbf{Mechanistic Analysis of Molecular Injection.} \textbf{(a)}~Across four LLMs from three families ($n{=}376$ edits), per-atom pair-flip accuracy peaks in early-mid layers ($0$--$23\%$) and drops to $0.0\%$ by $50$--$68\%$, while untrained $K{=}8$ pooled slots fail on \textsc{Qwen3} ($\le 2.7\%$). \textbf{(b)}~Cross-token routing on \textsc{Qwen3-8B}: molecule-span injection falls from $38.6\%$ at $L{=}12$ ($33\%$) to $0.0\%$ at $L{=}18$ ($50\%$), while real-SMILES ablation ($0.0\%{\to}46.8\%$) and post-molecule suffix patching ($0.0\%{\to}46.0\%$) rise sharply in an X-shaped crossover. \textbf{(c)}~500-anchor cross-model transfer recovers bonded groups (amide, carboxyl) above Layer~0 and element-shuffled nulls.}
+    \label{fig:reading}
+\end{figure*}
+
+\subsection{Early-Mid Injection Window and Cross-Token Routing}
 \label{sec:phase1b}
 
-High representational similarity does not guarantee that a frozen LLM can \emph{use} injected states. We therefore run minimal-edit activation patching on all $376$ test pairs across six sampled depths per LLM (cyclic-shifted wrong donors yield chance balanced accuracy $0.495$--$0.517$ everywhere). Three findings emerge (Figure~\ref{fig:reading}; Appendix~\ref{app:phase1b}):
+Activation patching across six sampled depths per LLM (cyclic-shifted wrong donors stay at $0.0$--$5.1\%$ pair-flip and $0.495$--$0.517$ bAcc) yields three core findings (Figure~\ref{fig:reading}; detailed flip, directional, and margin metrics in Appendices~\ref{app:phase1b}--\ref{app:controls}):
 
-\paragraph{Finding 1: Frozen Pooling Collapses Local Chemistry.}
-Compressing a molecule into fixed summary slots fails under native frozen patching across all six sampled \textsc{Qwen3-8B} depths: $K{=}4$ trailing markers score \textbf{0.0\%} pair-flip accuracy and $K{=}8$ mean-pooled span states score \textbf{0.3--2.7\%}. Preserving \emph{per-atom} vectors at $L{=}8$ jumps to \textbf{46.0\%} ($173/376$, marginal control $83.0\%$, both-correct $80.6\%$) using only neutral placeholders ($56.2$-token prompt; empty placeholders score $0.0\%$). This beats verbose structured-text baselines $7.2\times$--$12.5\times$ longer than SMILES prompts ($65.5$ tok, $56.1\%$): \textsc{Atom-Bond Table} ($473.4$ tok, $35.1\%$) and \textsc{MolJSON} ($818.4$ tok, $40.7\%$).
+\paragraph{Finding 1: Early-Mid Injection Window Across Four LLMs.}
+Across all three families (Figure~\ref{fig:reading}a), per-atom pair-flip accuracy peaks in the first quarter of the network ($0$--$23\%$ depth, including Layer~0 on \textsc{Qwen2.5}: \textsc{Qwen3} $46.0\%$ at $L{=}8/36$; \textsc{Gemma-3} $51.9\%$ at $L{=}11/48$, val-selected $L^*{=}5$: $47.1\%$; \textsc{Llama-3.1} $33.2\%$ at $L^*{=}4/32$; \textsc{Qwen2.5} $38.6\%$ at $L{=}0$, val-selected interior $L^*{=}3/28$: $32.7\%$) and falls to \textbf{0.0\%} by $50$--$68\%$ depth. This decline is \emph{not} a thresholding artifact: continuous mean logit-margin shift $\Delta m$ peaks at the exact same layers and collapses by $95$--$100\%$ by mid-to-late depth (\textsc{Qwen3} $+4.01{\to}+0.21{\to}+0.01$; \textsc{Gemma-3} $+9.45{\to}-0.08$; \textsc{Llama-3.1} $+1.12{\to}+0.03$; \textsc{Qwen2.5} $+7.51{\to}-0.09$), with \textsc{Qwen3} directional accuracy falling from $89.9\%$ ($L{=}8$) to $39.1\%$ ($L{=}24$).
 
-\paragraph{Finding 2: Geometry--Causality Dissociation.}
-Across all four LLMs (Figure~\ref{fig:reading}a; full 24-cell depth table in Appendix~\ref{app:phase1b}), causal pair-flip accuracy peaks in early-to-early-mid layers ($0$--$23\%$ depth), stays positive through $\sim 34\%$ ($7.7$--$46.5\%$), and hits \textbf{0.0\%} at sampled mid-to-late depths ($50$--$68\%$): \textsc{Qwen3-8B} peaks at $L{=}8/36$ ($46.0\%$, $+11.4$ pp over $L{=}0$) and hits $0.0\%$ at $L{=}18$ (while retaining continuous AUROC $0.562$); \textsc{Gemma-3-12B} peaks on test at $L{=}11/48$ ($51.9\%$; validation-selected $L^*{=}5$: $47.1\%$); \textsc{Llama-3.1-8B} peaks at $L^*{=}4/32$ ($33.2\%$); and \textsc{Qwen2.5-7B} peaks natively at $L{=}0$ ($38.6\%$, still $18.4\%$ at $L{=}14/28$) before hitting $0.0\%$ at $L{=}19/28$. High readout CKA thus does not guarantee thresholded flip causality past mid-depth.
+\paragraph{Finding 2: Cross-Token Routing Explains the Window.}
+Why does molecule-span injection stop working past mid-depth? Two targeted controls on \textsc{Qwen3-8B} reveal an X-shaped routing transition between sampled layers $L{=}12$ ($33\%$) and $L{=}18$ ($50\%$) (Figure~\ref{fig:reading}b; Appendix~\ref{app:controls}):
+(i)~\textbf{Real-SMILES molecule-span ablation} (feeding real SMILES tokens with unchanged recipient positions and overwriting only the molecule span at layer $L$ with placeholder hidden states) drops pair-flip accuracy from $55.1\%$ to $\mathbf{0.0\text{--}0.3\%}$ ($\Delta m \approx 0.00$) at $L \in \{0,4,8,12\}$, yet retains $46.8\%$ at $L{=}18$ ($-8.2$ pp vs.\ clean; $\Delta m{=}+4.14$) and matches $55.1\%$ at $L{=}24$ ($\Delta m{=}+5.57$).
+(ii)~\textbf{Post-molecule suffix patching} (patching the question+answer-cue suffix from clean SMILES runs into a placeholder prompt) tracks the ablation curve closely---mirroring molecule-span injection: $\mathbf{0.5\%/0.0\%}$ ($\Delta m \approx 0$) at $L{=}8,12$, jumping to $\mathbf{46.0\%}$ at $L{=}18$ and $\mathbf{55.1\%}$ at $L{=}24$.
+Thus, on \textsc{Qwen3-8B}, molecule-span ablation disrupts edit responses through $L{=}12$, whereas post-molecule suffix states suffice to recover the edit response by $L{=}18$.
 
-\paragraph{Finding 3: Mid-Layer Bridges Transfer Bonded Functional Groups.}
-Why does an interior layer $L^*$ outperform Layer~0? Decomposing by edit type (Figure~\ref{fig:reading}c; Appendix~\ref{app:edits}) shows that shuffling atom states within each element class while fitting a bridge (\emph{element-stratified null}) preserves strong halogen accuracy ($100\%$ in \textsc{Gemma-3}, $94\%/64\%$ in \textsc{Llama-3.1}), whereas native \textsc{Qwen3}@$L{=}0$ scores \textbf{0.0\%} on multi-atom bonded groups (amide, carboxyl, cyano, nitro). Selecting each target's interior layer $L_B^*{>}0$ on $236$ validation pairs (maximizing $\text{flip}{+}0.1\,\text{ctrl}$) and fitting an affine bridge $T_{A\to B}$ (\S\ref{sec:method}) from \textsc{Qwen3}@$L{=}8$ on $N{=}50$ anchors ($200$ val mols) recovers \textbf{97.2--104.0\%} of native target-window accuracy (\textsc{Qwen2.5} $32.4\%$ vs.\ $32.7\%$, $p{=}.0085$ vs.\ ElNull; $L{=}0$ transfer $38.0\%$ vs.\ $38.6\%$; \textsc{Gemma-3} $45.7\%$ vs.\ $47.1\%$; \textsc{Llama-3.1} $34.6\%$ vs.\ $33.2\%$, both $p{=}.0005$ vs.\ ElNull). At $N{=}500$, mid-layer bridges recover bonded carboxyl (\textbf{64.0\%} vs.\ $0.0\%$ null / $20.0\%$ $L{=}0$ in \textsc{Gemma-3}), amide (\textbf{62.0\%} vs.\ $4.0\%$ / $12.0\%$ in \textsc{Llama-3.1}), and ring-atom CH$\to$N phenyl$\to$pyridine (\textbf{30.8\%} vs.\ $0.0\%$ / $7.7\%$ in \textsc{Llama-3.1}).
+\paragraph{Finding 3: Granularity, Bonded Groups, and Task Complementarity.}
+Under our frozen patching protocol on \textsc{Qwen3}, untrained pooled-state reinjection fails across all six sampled depths ($K{=}4$ trailing markers: $0.0\%$; $K{=}8$ mean-pooled span: $0.3$--$2.7\%$), whereas per-atom injection at $L{=}8$ reaches $46.0\%$ (control $83.0\%$), beating verbose structured text $7$--$12\times$ longer than SMILES (\textsc{Atom-Bond Table} $35.1\%$, \textsc{MolJSON} $40.7\%$). Edit-type decomposition (Figure~\ref{fig:reading}c; Appendix~\ref{app:edits}) shows why interior layers outperform Layer~0: single-atom halogens are recognized even under an element-shuffled bridge null, whereas multi-atom bonded groups (carboxyl, amide) fail at native \textsc{Qwen3} $L{=}0$ and benefit strongly from contextualized mid-layer transfer ($64.0\%$ carboxyl in \textsc{Gemma-3}, $62.0\%$ amide and $30.8\%$ pyridine in \textsc{Llama-3.1} vs.\ $0$--$4\%$ null; $N{=}50$ cross-model bridges already recover $97.2$--$104.0\%$ of native interior target windows, all $p{\le}.0085$ vs.\ element null). Finally, frozen linear probes (Appendix~\ref{app:phase1b}, Table~\ref{tab:phase1c}) show that external 3D features help primarily on physical and quantum regression (\textsc{ESOL}, \textsc{QM9}-$\mu$, \textsc{QM9}-gap) rather than classification, motivating non-destructive integration.
 
-\subsection{When Are External Encoders Actually Needed?}
-\label{sec:phase1c}
-
-Before grafting external encoders onto an LLM, we ask \emph{which tasks} actually benefit. Train-fitted, validation-tuned linear probes on frozen \textsc{Qwen3-8B} (Appendix~\ref{app:phase1b}, Table~\ref{tab:phase1c}) show clear \textbf{task-specific complementarity}: frozen SMILES states are already strong on classification (\textsc{BBBP}, \textsc{BACE}), whereas concatenating 3D \textsc{Uni-Mol} lowers probe error on solubility (\textsc{ESOL}), dipole moment (\textsc{QM9}-$\mu$), and HOMO--LUMO gap (\textsc{QM9}-gap) at $L{=}8$, and on lipophilicity at $L{=}27$. External encoders therefore help most on physical/quantum regression, making non-destructive integration essential elsewhere.
-
-\section{\textsc{MolGraft}: Grafting and Zero-Backprop Transfer}
-\label{sec:molgraft}
-
-\subsection{Architecture and Closed-Form Bridge}
+\section{Method: \textsc{MolGraft}}
 \label{sec:method}
 
-Every design choice in \textbf{\textsc{MolGraft}} follows directly from \S\ref{sec:reading}: preserve per-atom resolution, graft into the early-mid reading window $L^*$, exploit linear cross-family geometry for training-free portability, and gate downstream fusion to zero at initialization. Given a frozen encoder's per-atom vectors $Z_{\text{atoms}} \in \mathbb{R}^{N_a \times d_{\text{mol}}}$ and global summary $z_{\text{cls}} \in \mathbb{R}^{d_{\text{mol}}}$, \textsc{MolGraft} comprises three lightweight modules:
+Guided by \S\ref{sec:analysis}, \textsc{MolGraft} injects per-atom encoder features ($Z_{\text{atoms}} \in \mathbb{R}^{N_a \times d_{\text{mol}}}$, $z_{\text{cls}} \in \mathbb{R}^{d_{\text{mol}}}$) at a validation-selected layer $L^*$ (maximizing validation $\text{flip}{+}0.1\,\text{ctrl}$ over all six depths for source \textsc{Qwen3}---$L^*{=}8$---and over interior $L{>}0$ for targets: $L^*{=}3, 5, 4$ on \textsc{Qwen2.5}, \textsc{Gemma-3}, \textsc{Llama-3.1}). \textsc{MolGraft} operates in two regimes: for \emph{zero-SMILES replacement and transfer}, a source projector (\S\ref{sec:method_proj}) writes atom features into placeholder slots and an affine bridge (\S\ref{sec:method_bridge}) ports them to another LLM; for \emph{supervised prediction}, zero-gated cross-attention (\S\ref{sec:method_graft}) fuses encoder features into the SMILES span.
 
-\paragraph{1. Source Projector.}
-A permutation-equivariant \texttt{AtomContextualProjector} $P_A$ ($4.78$M params for 2D, $4.99$M for 3D) concatenates $[Z_{\text{atoms},i}; z_{\text{cls}}]$ into $d_{\text{lat}}{=}512$, applies one pre-norm 8-head self-attention block and FFN ($1{,}024$ hidden, dropout $0.05$) so atoms share molecular context, and projects to $d_A$. Keeping source LLM $A$ $100\%$ frozen, we train $P_A$ for $20$ epochs on $5{,}000$ unlabeled molecules using scale-normalized atom alignment:
+\subsection{Atom-Contextual Source Projector}
+\label{sec:method_proj}
+
+A permutation-equivariant projector $P_A$ ($4.78$M params for 2D, $4.99$M for 3D) concatenates $[Z_{\text{atoms},i}; z_{\text{cls}}]$ into $d_{\text{lat}}{=}512$, applies one pre-norm 8-head self-attention block and FFN ($1{,}024$ hidden, dropout $0.05$) to contextualize atoms, and projects to $d_A$. With $A$ $100\%$ frozen, we train $P_A$ for $20$ epochs on $5{,}000$ unlabeled molecules by scale-normalized alignment to native layer-$L_A^*$ atom states $H_A$:
 \begin{equation}
 \mathcal{L}_{\text{align}} = \frac{\|\hat{H}_A - H_A\|_F^2}{N_{\text{tok}} d_A \sigma_A^2} + 0.5\bigl(1 - \overline{\cos}(\hat{H}_A, H_A)\bigr),
 \end{equation}
-where $N_{\text{tok}}$ counts valid minibatch atoms and $\sigma_A$ is the activation SD over the first $500$ training molecules. An optional \texttt{+KL} variant adds $0.02\,\mathcal{L}_{\text{KL}}$ matching the frozen teacher's top-64 next-token probability distribution plus summed residual tail mass over three rotating chemical suffixes (up to $12/32$ batch items/step).
+where $N_{\text{tok}}$ counts valid minibatch atoms and $\sigma_A$ is the empirical activation SD. An optional \texttt{+KL} variant adds $0.02\,\mathcal{L}_{\text{KL}}$ matching the frozen teacher's top-64 next-token probabilities plus residual tail mass over three chemical suffixes.
 
-\paragraph{2. Closed-Form Cross-Family Bridge ($T_{A\to B}$).}
-To port $P_A$ to any frozen target LLM $B$ (different family, width $d_B$, and tokenizer) without target backpropagation, we fit a linear matrix and offset directly to paired atom states $(X_A, X_B)$ at $(L_A^*, L_B^*)$ on $N \in \{50,200,500,1000\}$ unlabeled anchors. Subtracting pooled anchor-atom means $(\mu_A, \mu_B)$ without whitening, we truncate the singular directions of $\tilde{X}_A = U S V^\top$ to rank $r$ and solve $W_r = V_r\,\mathrm{diag}(s_i/(s_i^2{+}\alpha))\,U_r^\top\tilde{X}_B$ in float64 ($0.64$--$2.21$s fit excluding extraction), tuning $(\alpha, r)$ by validation $R^2$ on up to $300$ eligible validation mols (Appendix~\ref{app:phase1b}). At inference, $\hat{H}_B^{(L_B^*)} = (P_A(z_{\text{cls}}, Z_{\text{atoms}}) - \mu_A)W_r + \mu_B$.
+\subsection{Closed-Form Cross-Family Affine Bridge}
+\label{sec:method_bridge}
 
-\paragraph{3. Downstream Cross-Attention Graft.}
-For supervised tasks with SMILES input, our \texttt{SpanCrossAttentionGraft} updates only the SMILES span entering $L^*$:
+To port a pretrained source projector $P_A$ to any frozen target LLM $B$ (different family, hidden width $d_B$, and tokenizer) without target backpropagation, we fit a linear map and offset directly to paired anchor-atom states $(X_A, X_B)$ extracted at $(L_A^*, L_B^*)$ on $N \in \{50, 200, 500, 1000\}$ unlabeled anchor molecules. Subtracting pooled anchor-atom means $(\mu_A, \mu_B)$ without whitening, we truncate the singular directions of $\tilde{X}_A = U S V^\top$ to rank $r$ and compute
+\begin{equation}
+W_r = V_r\,\mathrm{diag}\!\left(\frac{s_i}{s_i^2 + \alpha}\right) U_r^\top \tilde{X}_B
+\end{equation}
+in \texttt{float64} ($0.64$--$2.21$s fit wall-clock excluding state extraction), selecting $(\alpha, r)$ by validation $R^2$ on up to $300$ unlabeled validation molecules (Appendix~\ref{app:phase1b}). At inference, $\hat{H}_B^{(L_B^*)} = (P_A(z_{\text{cls}}, Z_{\text{atoms}}) - \mu_A)W_r + \mu_B$. Unlike unscaled orthogonal Procrustes, this regularized affine bridge handles both cross-family norm scaling and unequal widths ($d_A \neq d_B$).
+
+\subsection{Zero-Gated Downstream Cross-Attention}
+\label{sec:method_graft}
+
+For supervised tasks where SMILES is present, \texttt{SpanCrossAttentionGraft} updates only the SMILES token span entering $L^*$:
 \begin{equation}
 \tilde{H}_{\text{span}} = H_{\text{span}} + \tanh(\alpha)\,\mathcal{F}_{\text{xattn}}(H_{\text{span}}, Z),
 \end{equation}
-where $Z{=}[z_{\text{cls}}; Z_{\text{atoms}}]$, $\mathcal{F}_{\text{xattn}}$ applies pre-norm 8-head cross-attention, and gate $\alpha$ starts at $0$. At step~0 the graft adds zero, and after training any prompt without a molecule bypasses it---guaranteeing bit-identical base behavior whenever the backbone stays frozen (\textsc{MolGraft-Frozen}).
+where $Z{=}[z_{\text{cls}}; Z_{\text{atoms}}]$, $\mathcal{F}_{\text{xattn}}$ is pre-norm 8-head cross-attention, and scalar gate $\alpha$ is initialized to $0$. At step~0, the graft adds exact zero; after training, prompts without a molecule bypass the graft entirely, guaranteeing bit-identical base behavior whenever the backbone stays frozen (\textsc{MolGraft-Frozen}).
+
+\section{Experiments and Results}
+\label{sec:experiments}
+
+\subsection{Experimental Setup}
+\label{sec:exp_setup}
+
+We evaluate \textsc{MolGraft} in two regimes: (1)~\emph{Zero-SMILES Replacement and Cross-Model Transfer} on $376$ scaffold-disjoint minimal-edit pairs ($5{,}000$ unlabeled distillation molecules disjoint from MoleculeNet, ChEBI, geometry, and edit holdouts, plus two unseen disjoint anchor slices $[5{,}000{:}6{,}000]$ and $[6{,}000{:}7{,}000]$, \texttt{overlap}$=0$); and (2)~\emph{Downstream Integration} across 15 task$\times$encoder$\times$backbone settings over three seeds ($\{42, 101, 202\}$): \textsc{Qwen3-8B} ($L^*{=}8$) with 2D \textsc{MoleculeSTM} (6 tasks) and 3D \textsc{Uni-Mol} (5 tasks), plus \textsc{Llama-3.1-8B} ($L^*{=}4$) with 3D \textsc{Uni-Mol} (4 tasks), alongside 2D/3D \textsc{ChEBI-20} captioning ($3{,}000$/$250$; \citealp{hastings2016chebi,edwards2021text2mol}) and \textsc{ARC} ($200$; \citealp{clark2018arc}) / \textsc{MMLU} ($232$; \citealp{hendrycks2021mmlu}) audits. Every \textsc{MoleculeNet} \citep{wu2018moleculenet} and \textsc{QM9} \citep{ramakrishnan2014qm9} task uses Bemis--Murcko scaffold splits. Statistical tests use 2,000-draw scaffold-cluster bootstraps, one-sided cluster permutations, and Benjamini--Hochberg / Holm--Bonferroni corrections (Appendix~\ref{app:phase2}).
 
 \begin{table}[t]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{0.86}
-\setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{0.88}
+\setlength{\tabcolsep}{2.8pt}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{llccccc}
 \toprule
-\textbf{Enc.} & \textbf{Variant (Frozen Qwen3)} & \textbf{Flip} & \textbf{Ctrl} & \textbf{R@1} & \textbf{2-Mol} & \textbf{ARC} \\
+\textbf{Enc.} & \textbf{Variant} & \textbf{Flip} & \textbf{Ctrl} & \textbf{R@1} & \textbf{2-Mol} & \textbf{ARC$_{\text{act}}$} \\
 \midrule
-\multirow{4}{*}{\textbf{2D}} & Layer-0 Matched ($L{=}0$) & 10.4 & 63.4 & 22.4 & 3.9 & \textbf{90.0} \\
+\multirow{4}{*}{\textbf{2D}} & Layer-0 Matched ($L{=}0$) & 10.4 & 63.4 & 22.4 & 3.9 & 90.0 \\
  & No Self-Attn ($L{=}8$) & 35.1 & 79.4 & 47.8 & --- & --- \\
  & \textsc{MolGraft-Align} ($L{=}8$) & 35.1 & 78.7 & \textbf{55.9} & 17.2 & 89.5 \\
  & \textsc{MolGraft-Full} ($L{=}8$) & \textbf{42.6} & \textbf{83.1} & 54.2 & \textbf{18.8} & 89.5 \\
 \midrule
-\multirow{4}{*}{\textbf{3D}} & Layer-0 Matched ($L{=}0$) & 32.4 & 69.0 & 17.2 & 17.2 & \textbf{90.5} \\
+\multirow{4}{*}{\textbf{3D}} & Layer-0 Matched ($L{=}0$) & 32.4 & 69.0 & 17.2 & 17.2 & 90.5 \\
  & No Self-Attn ($L{=}8$) & 41.0 & 82.2 & 35.5 & --- & --- \\
  & \textsc{MolGraft-Align} ($L{=}8$) & 39.9 & 81.9 & \textbf{45.4} & 21.1 & 89.5 \\
  & \textsc{MolGraft-Full} ($L{=}8$) & \textbf{47.3} & \textbf{83.9} & 43.3 & \textbf{26.2} & 89.5 \\
@@ -188,130 +197,132 @@ where $Z{=}[z_{\text{cls}}; Z_{\text{atoms}}]$, $\mathcal{F}_{\text{xattn}}$ app
 --- & Native Reinjection ($L{=}8$) & 46.0 & 83.0 & 100$^\dagger$ & --- & 90.5$^\ddagger$ \\
 \bottomrule
 \end{tabular}}
-\caption{\textbf{Zero-SMILES Replacement on 100\% Frozen \textsc{Qwen3-8B} (\%).} Bold marks best source variant per encoder block. 2-Mol evaluates two-molecule designated-query routing across all four A/B slot combinations ($n{=}128$). Wrong-donor balanced accuracy sits at $49.2$--$52.5\%$. $^\dagger$Self-retrieval; $^\ddagger$disabled-graft ARC ($181/200$).}
+\caption{\textbf{Zero-SMILES Replacement on 100\% Frozen \textsc{Qwen3-8B} (\%).} Bold marks best projector per encoder on molecular metrics. Flip requires correct answers on both members of an edit pair; 2-Mol queries a designated slot across all four A/B combinations ($n{=}128$). Wrong-donor bAcc stays at $49.2$--$52.5\%$. ARC$_{\text{act}}$: active-prompt ARC ($^\ddagger$inactive native ref., $181/200$); $^\dagger$self-retrieval.}
 \label{tab:phase2_source}
 \end{table}
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.80\textwidth]{figures/fig2_cross_family_transfer.pdf}
-    \caption{\textbf{Zero-Backprop Cross-Model Transfer (24/24 Overall, 16/16 Cross-Family Wins).} Pair-flip accuracy ($n{=}376$) porting each encoder's frozen \textsc{Qwen3-8B} ($L{=}8$, \texttt{Align}) projector to three frozen targets across $N{\in}\{50,200,500,1000\}$ anchors (top: 2D; bottom: 3D). \textsc{MolGraft} beats all five controls in every cell and reaches $99.2$--$113.0\%$ of native reinjection (dashed) on 3D at $N{=}50$.}
+    \includegraphics[width=0.90\textwidth]{figures/fig2_cross_family_transfer.pdf}
+    \caption{\textbf{Pair-Flip Accuracy After Zero-Backprop Cross-Model Transfer ($n{=}376$).} Porting each encoder's frozen \textsc{Qwen3-8B} ($L{=}8$) projector to three frozen targets across anchor budgets $N{\in}\{50,200,500,1000\}$ (top: 2D; bottom: 3D; global shuffled null $\approx 0.1\%$ omitted). \textsc{MolGraft} (\texttt{Align}) beats all five controls in $24/24$ cells ($16/16$ cross-family) and beats a full 5,000-molecule target projector (\texttt{Direct Target 5k}, $28.2\%$) on \textsc{Llama-3.1}+3D even at $N{=}50$ ($33.0\%$).}
     \label{fig:transfer}
 \end{figure*}
 
-\subsection{Frozen Zero-SMILES Replacement}
-\label{sec:phase2_source}
+\subsection{Zero-SMILES Replacement and Cross-Model Transfer}
+\label{sec:exp_transfer}
 
-Can a $100\%$ frozen LLM read a molecule with \emph{no SMILES text at all}? Table~\ref{tab:phase2_source} evaluates zero-SMILES replacement on frozen \textsc{Qwen3-8B}. Comparing matched \texttt{Align} objectives isolates depth: Layer-0 lags $L{=}8$ sharply in both 2D ($10.4\%$ vs.\ $35.1\%$) and 3D ($32.4\%$ vs.\ $39.9\%$) and falters on two-molecule designated-query routing ($3.9\%$ vs.\ $17.2\%$ in 2D; Query~B $1.6\%$ vs.\ $18.0\%$).
+\paragraph{Frozen Zero-SMILES Replacement.}
+On $100\%$ frozen \textsc{Qwen3-8B} with placeholders replacing SMILES (Table~\ref{tab:phase2_source}), matched \texttt{Align} objectives isolate depth: $L{=}8$ beats Layer~0 by $+24.7$ pp in 2D ($35.1\%$ vs.\ $10.4\%$) and $+7.4$ pp in 3D ($39.9\%$ vs.\ $32.4\%$), and unlocks two-molecule routing ($17.2\%$ vs.\ $3.9\%$ in 2D). Adding \texttt{+KL} distillation (\textsc{MolGraft-Full}) reaches \textbf{42.6\%} in 2D ($92.5\%$ of native SMILES reinjection at $L{=}8$) and \textbf{47.3\%} in 3D ($178/173{=}\mathbf{102.9\%}$ of native, control $83.9\%$ vs.\ $83.0\%$), with $26.2\%$ two-molecule routing (margin selectivity $3.36$) and only $-1.0$ pp active-prompt \textsc{ARC} shift ($90.5\%{\to}89.5\%$, $97.0$--$97.5\%$ agreement).
 
-Adding \texttt{+KL} distillation at $L{=}8$ (\textsc{MolGraft-Full}) reaches \textbf{42.6\%} in 2D ($92.5\%$ of native $L{=}8$) and \textbf{47.3\%} in 3D ($178/173{=}\mathbf{102.9\%}$ of native, control $83.9\%$ vs.\ $83.0\%$), with $26.2\%$ two-molecule routing (margin selectivity $3.36$) and chance wrong-donor accuracy ($49.2$--$52.5\%$). Under an adversarial \textsc{Active ARC} test injecting an unrelated molecule into science prompts ($n{=}200$), accuracy shifts by only $-1.0$ pp ($90.5\%{\to}89.5\%$, $97.0$--$97.5\%$ agreement).
+\paragraph{24/24 Cross-Model Transfer Wins and Disjoint Anchors.}
+Porting each encoder's frozen \textsc{Qwen3-8B} projector to \textsc{Gemma-3-12B}, \textsc{Llama-3.1-8B}, and \textsc{Qwen2.5-7B} (Figure~\ref{fig:transfer}; full 24-cell table in Appendix~\ref{app:phase2}), \textsc{MolGraft} (\texttt{Align}) beats all five matched-anchor controls (\textsc{DirectRidge}, \textsc{DirectMLP}, \textsc{Layer-0 Transfer}, Element Null, Global Null) in \textbf{24/24} cells ($16/16$ cross-family; $120/120$ positive point margins; $119/120$ significant under pooled Benjamini--Hochberg FDR $q{<}0.05$; under per-encoder Holm--Bonferroni $\alpha{=}0.05$, $60/60$ in 3D and $58/60$ in 2D). Across 12 cells, \texttt{Align} averages \textbf{28.3\%} in 2D (best single control: Element Null $20.0\%$) and \textbf{39.6\%} in 3D (Element Null $29.5\%$). At just $N{=}50$ fit anchors, direct baselines collapse ($\le 26.3\%$), whereas 3D \textsc{MolGraft} recovers $99.2$--$113.0\%$ of native target accuracy (\textsc{Qwen2.5} $37.0\%$, \textsc{Gemma-3} $48.4\%$, \textsc{Llama-3.1} $33.0\%$). Refitting $T_{A\to B}$ strictly on two disjoint unseen slices (\texttt{overlap}$=0$; Appendix~\ref{app:disjoint}) preserves transfer with \textbf{96/96} positive margins and \textbf{95/96} strictly positive $95\%$ CIs ($64/64$ positive and $63/64$ CIs $>0$ cross-family).
 
-\subsection{Zero-Backprop Cross-Model Transfer and Coordinate Sensitivity}
-\label{sec:phase2_transfer}
-
-We next port each encoder's frozen \textsc{Qwen3-8B} projector (Figure~\ref{fig:transfer}; full 24-cell table in Appendix~\ref{app:phase2}) to three frozen targets---\textsc{Gemma-3-12B} and \textsc{Llama-3.1-8B} (cross-family) plus \textsc{Qwen2.5-7B} (within-\textsc{Qwen})---against five matched controls: \textsc{DirectRidge} ($Z{\to}H_B$), \textsc{DirectMLP} (20-epoch target projector), \textsc{Layer-0 Transfer}, Element Null, and Global Null.
-
-\paragraph{24/24 Wins Across All Budgets and Families.}
-\textsc{MolGraft} (\texttt{Align}) beats all five controls in \textbf{24/24} cells ($16/16$ cross-family; $120/120$ positive margins; $118/120$ nominal $95\%$ CIs $>0$, exceptions 2D \textsc{Llama} vs.\ Element Null at $N{=}200,500$; $119/120$ one-sided $p{<}.05$). Across 12 cells, \texttt{Align} averages \textbf{28.3\%} in 2D (best control Element Null $20.0\%$; \textsc{DirectRidge} $12.0\%$, Layer-0 $8.6\%$, \textsc{DirectMLP} $4.4\%$) and \textbf{39.6\%} in 3D (Element Null $29.5\%$, Layer-0 $27.0\%$, \textsc{DirectRidge} $22.5\%$, \textsc{DirectMLP} $7.3\%$). At just $N{=}50$, direct baselines collapse ($\le 26.3\%$), whereas 3D \textsc{MolGraft} recovers $99.2$--$113.0\%$ of native target accuracy (\textsc{Qwen2.5} $37.0\%$, \textsc{Gemma-3} $48.4\%$, \textsc{Llama-3.1} $33.0\%$; $105.6\%$ at $N{=}1{,}000$). Pure \texttt{Align} beats \texttt{+KL} in $20/24$ cells ($12/12$ in 3D; \texttt{+KL} leads $4/4$ on 2D \textsc{Llama}), showing task-agnostic alignment generalizes more cleanly across families than source-specific logits.
-
-\paragraph{Disjoint Unseen Anchors (\texttt{overlap}$=0$) and 3D Coordinate Sensitivity.}
-Refitting $T_{A\to B}$ strictly on two unseen encoder-eligible slices ($[5{,}000{:}6{,}000]$ and $[6{,}000{:}7{,}000]$, molecular identity \texttt{overlap}$=0$; Appendix~\ref{app:disjoint}) preserves transfer: \textbf{96/96} positive margins and \textbf{95/96} strictly positive $95\%$ CIs vs.\ \textsc{DirectRidge} and Element Null ($48/48$ 2D, $47/48$ 3D; cross-family: $64/64$ positive, $63/64$ CIs $>0$, sole borderline \textsc{Gemma-3} 3D slice~0 $N{=}1{,}000$ vs.\ Ridge: $[-0.6,+6.8]$ pp). Next, holding \textsc{Uni-Mol} weights fixed and varying only coordinates across ETKDGv3+MMFF/UFF 3D, fresh RDKit 2D flat layouts ($z{=}0$), and noisy 3D ($\sigma{=}1.5\text{\AA}$; Appendix~\ref{app:3d_ablation}) confirms genuine coordinate sensitivity: 3D lowers probe error on \textsc{QM9}-$\mu$, \textsc{QM9}-gap, and combined \textsc{ESOL}; flattening or noising drops the saved projector zero-shot ($39.6\%{\to}26.6/31.4\%$); and under matched retraining, 3D strongly beats noisy on \textsc{Qwen3}@$L{=}8$ ($+8.5$ pp, $p{=}.0005$) and disjoint \textsc{Llama-3.1}@$L{=}4$ ($+14.9$ pp, $p{=}.0005$), with smaller borderline gains over flat 2D ($40.4\%$ vs.\ $37.2\%$, $p{=}.060$; $35.4\%$ vs.\ $31.4\%$, $p{=}.040$). Per-edit variation remains wide (3D \texttt{Align}: Cl $98$--$100\%$, amide $62$--$76\%$, carboxyl $2$--$60\%$, cyano $0$--$2\%$, nitro $0\%$).
+\paragraph{Bridge Ablation, Full-Budget Target Control, and Coordinate Sensitivity.}
+We test bridge design and target-training budget on 3D transfer from \textsc{Qwen3}@$L{=}8$ to \textsc{Llama-3.1}@$L{=}4$ (both $d{=}4096$; Appendix~\ref{app:controls}):
+(i)~\textbf{Regularized affine vs.\ centered orthogonal Procrustes:} Across $N{\in}\{50,200,500,1000\}$, our centered, unscaled orthogonal Procrustes baseline \citep{schonemann1966procrustes} collapses to \textbf{14.6--17.0\%} flip ($53\%$ ctrl, $\Delta m{\approx}0$, val $R^2{=}{-}335$), whereas \textsc{MolGraft}'s regularized affine bridge reaches \textbf{33.0--35.1\%} ($87.5\%$ ctrl, $\Delta m{=}+1.15\text{--}1.16$, val $R^2{=}0.825$--$0.927$) and naturally handles unequal widths (unlike uncalibrated rotation; \textsc{StateBridge} adds separate norm calibration).
+(ii)~\textbf{Full-budget $5{,}000$-molecule target projector:} Training an identical \texttt{AtomContextualProjector} directly on \textsc{Llama-3.1}@$L{=}4$ with all $N{=}5{,}000$ distillation molecules (20 epochs) reaches \textbf{28.2\%} flip ($\Delta m{=}+1.03$, AUROC $0.803$, ctrl $89.6\%$)---\emph{below} \textsc{MolGraft}'s 50-anchor zero-backprop transfer from \textsc{Qwen3} ($33.0\%$, $\Delta m{=}+1.15$, AUROC $0.822$; $+6.9$ pp at $N{=}1{,}000$). Distilling into a stronger source representation and bridging linearly thus yields a positive cross-family transfer bonus on pair-flip accuracy even against a full-budget target-trained interface.
+Finally, holding \textsc{Uni-Mol} weights fixed and perturbing only coordinates (Appendix~\ref{app:3d_ablation}) confirms genuine coordinate sensitivity: 3D conformers lower quantum probe RMSE (\textsc{QM9}-$\mu$, \textsc{QM9}-gap) and strongly beat noisy 3D ($\sigma{=}1.5\text{\AA}$) on frozen replacement ($+8.5$ pp on \textsc{Qwen3}, $+14.9$ pp on disjoint \textsc{Llama-3.1}, both $p{=}.0005$), with smaller margins over flat 2D layouts.
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.87\textwidth]{figures/fig3_downstream_pareto.pdf}
-    \caption{\textbf{Multi-Encoder, Cross-Family Downstream Performance and 3-Seed NLP Retention.} \textbf{(a)}~\textsc{BACE} AUROC across two encoders and two families: \textsc{MolGraft} beats Layer~0 in both frozen and LoRA regimes. \textbf{(b)}~\textsc{Qwen3}+3D regression RMSE ($\downarrow$): \textsc{MolGraft-LoRA} leads \textsc{Layer-0+LoRA} and \textsc{SMILES-LoRA} on all three means. \textbf{(c)}~3-seed equal-weight $\tfrac{1}{2}(\Delta\text{ARC}{+}\Delta\text{MMLU})$ on \textsc{BACE}-tuned checkpoints ($200/232$ panels) vs.\ \textsc{BACE} AUROC.}
+    \includegraphics[width=0.82\textwidth]{figures/fig3_downstream_pareto.pdf}
+    \caption{\textbf{Injection Depth, Regression Error, and 3-Seed NLP Retention.} \textbf{(a)}~6-depth sweep on frozen \textsc{Qwen3}+3D (3 seeds): validation-selected $L^*{=}8$ leads \textsc{BACE} ($84.3\%$) and the two-task mean ($87.1\%$) with the smallest two-task SD, while \textsc{BBBP} peaks at $L{=}27$ ($90.5\%$). \textbf{(b)}~\textsc{Qwen3}+3D regression RMSE ($\downarrow$): \textsc{MolGraft-LoRA} leads \textsc{Layer-0+LoRA} and \textsc{SMILES-LoRA} on all three means. \textbf{(c)}~3-seed mean \textsc{ARC}/\textsc{MMLU} change (pp) after \textsc{BACE} tuning vs.\ \textsc{BACE} AUROC.}
     \label{fig:downstream}
 \end{figure*}
 
 \begin{table*}[t]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{0.82}
-\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{0.86}
+\setlength{\tabcolsep}{3.4pt}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llcccccccc}
 \toprule
-\textbf{Backbone + Enc.} & \textbf{Method} & \textbf{BBBP$\uparrow$} & \textbf{BACE$\uparrow$} & \textbf{ESOL$\downarrow$} & \textbf{Lipo$\downarrow$} & \textbf{QM9-$\mu$$\downarrow$} & \textbf{QM9-gap$\downarrow$} & \textbf{ARC} & \textbf{MMLU} \\
+ & & \multicolumn{2}{c}{\textbf{AUROC (\%)$\uparrow$}} & \multicolumn{4}{c}{\textbf{RMSE$\downarrow$}} & \multicolumn{2}{c}{\textbf{$\Delta$NLP (pp)}} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-8}\cmidrule(lr){9-10}
+\textbf{Backbone + Enc.} & \textbf{Method} & \textbf{BBBP} & \textbf{BACE} & \textbf{ESOL} & \textbf{Lipo} & \textbf{QM9-$\mu$} & \textbf{QM9-gap} & \textbf{$\Delta$ARC} & \textbf{$\Delta$MMLU} \\
 \midrule
 \multirow{5}{*}{\shortstack[l]{\textbf{Qwen3}+2D\\($L^*{=}8$)}}
- & Layer-0 Frozen & 85.3 & 74.8 & 1.742 & 1.184 & 1.142 & 0.727 & \textbf{90.0} & \textbf{73.7} \\
- & Layer-0 + LoRA & 82.5 & 71.1 & 1.441 & 1.210 & 1.019 & 0.713 & 87.5 & \textbf{73.7} \\
- & \textsc{MolGraft-Frozen} & \textbf{89.0} & \textbf{83.2} & \textbf{1.346} & \textbf{1.030} & \textbf{1.041} & \textbf{0.677} & \textbf{90.0} & \textbf{73.7} \\
- & SMILES-LoRA & \textbf{92.7} & 86.5 & 1.242 & \textbf{0.843} & \textbf{1.006} & \textbf{0.575} & \textbf{89.5} & 71.1 \\
- & \textsc{MolGraft-LoRA} & 91.4 & \textbf{87.2} & \textbf{1.183} & 0.856 & 1.008 & 0.579 & \textbf{89.5} & 73.3 \\
+ & Layer-0 Frozen & 85.3 & 74.8 & 1.742 & 1.184 & 1.142 & 0.727 & 0.0 & 0.0 \\
+ & \textsc{MolGraft-Frozen} & \textbf{89.0} & \textbf{83.2} & \textbf{1.346} & \textbf{1.030} & \textbf{1.041} & \textbf{0.677} & 0.0 & 0.0 \\
+\cmidrule(lr){2-10}
+ & Layer-0 + LoRA & 82.5 & 71.1 & 1.441 & 1.210 & 1.019 & 0.713 & $-2.5$ & 0.0 \\
+ & \textsc{MolGraft-LoRA} & 91.4 & \textbf{87.2} & \textbf{1.183} & 0.856 & 1.008 & 0.579 & $-0.5$ & $-0.4$ \\
+ & SMILES-LoRA & \textbf{92.7} & 86.5 & 1.242 & \textbf{0.843} & \textbf{1.006} & \textbf{0.575} & $-0.5$ & $-2.6$ \\
 \midrule
-\multirow{5}{*}{\shortstack[l]{\textbf{Qwen3}+3D\\($L^*{=}8$, 3s NLP)}}
- & Layer-0 Frozen & 86.2 & 73.3 & \textbf{1.307} & --- & 1.226 & 0.872 & \textbf{90.0}$_{\pm 0.0}$ & \textbf{73.7}$_{\pm 0.0}$ \\
- & Layer-0 + LoRA & 85.1 & 73.8 & 1.579 & --- & 1.072 & 0.632 & \textbf{89.2}$_{\pm 0.5}$ & 72.7$_{\pm 0.5}$ \\
- & \textsc{MolGraft-Frozen} & \textbf{90.7} & \textbf{82.9} & 1.354 & --- & \textbf{1.071} & \textbf{0.688} & \textbf{90.0}$_{\pm 0.0}$ & \textbf{73.7}$_{\pm 0.0}$ \\
- & SMILES-LoRA & \textbf{92.7} & \textbf{86.5} & 1.242 & --- & 1.006 & 0.575 & 88.5$_{\pm 0.8}$ & 71.4$_{\pm 1.1}$ \\
- & \textsc{MolGraft-LoRA} & 92.0 & 85.2 & \textbf{1.188} & --- & \textbf{0.992} & \textbf{0.570} & \textbf{89.2}$_{\pm 0.5}$ & \textbf{73.7}$_{\pm 0.7}$ \\
+\multirow{5}{*}{\shortstack[l]{\textbf{Qwen3}+3D\\($L^*{=}8$)}}
+ & Layer-0 Frozen & 86.2 & 73.3 & \textbf{1.307} & --- & 1.226 & 0.872 & $0.0_{\pm 0.0}$ & $0.0_{\pm 0.0}$ \\
+ & \textsc{MolGraft-Frozen} & \textbf{90.7} & \textbf{82.9} & 1.354 & --- & \textbf{1.071} & \textbf{0.688} & $0.0_{\pm 0.0}$ & $0.0_{\pm 0.0}$ \\
+\cmidrule(lr){2-10}
+ & Layer-0 + LoRA & 85.1 & 73.8 & 1.579 & --- & 1.072 & 0.632 & $-0.8_{\pm 0.5}$ & $-1.0_{\pm 0.5}$ \\
+ & \textsc{MolGraft-LoRA} & 92.0 & 85.2 & \textbf{1.188} & --- & \textbf{0.992} & \textbf{0.570} & $-0.8_{\pm 0.5}$ & $0.0_{\pm 0.7}$ \\
+ & SMILES-LoRA & \textbf{92.7} & \textbf{86.5} & 1.242 & --- & 1.006 & 0.575 & $-1.5_{\pm 0.8}$ & $-2.3_{\pm 1.1}$ \\
 \midrule
-\multirow{5}{*}{\shortstack[l]{\textbf{Llama3.1}+3D\\($L^*{=}4$, 3s NLP)}}
- & Layer-0 Frozen & 80.9 & 71.8 & 1.512 & --- & 1.226 & --- & \textbf{81.5}$_{\pm 0.0}$ & \textbf{66.4}$_{\pm 0.0}$ \\
- & Layer-0 + LoRA & 87.3 & 71.6 & 1.223 & --- & \textbf{1.010} & --- & 80.3$_{\pm 2.2}$ & 59.6$_{\pm 2.3}$ \\
- & \textsc{MolGraft-Frozen} & \textbf{84.2} & \textbf{73.7} & \textbf{1.367} & --- & \textbf{1.140} & --- & \textbf{81.5}$_{\pm 0.0}$ & \textbf{66.4}$_{\pm 0.0}$ \\
- & SMILES-LoRA & \textbf{91.5} & \textbf{87.0} & \textbf{1.013} & --- & 1.031 & --- & \textbf{82.7}$_{\pm 1.2}$ & \textbf{63.1}$_{\pm 2.5}$ \\
- & \textsc{MolGraft-LoRA} & 87.5 & 81.3 & 1.096 & --- & 1.046 & --- & 80.2$_{\pm 2.7}$ & \textbf{63.1}$_{\pm 1.1}$ \\
+\multirow{5}{*}{\shortstack[l]{\textbf{Llama3.1}+3D\\($L^*{=}4$)}}
+ & Layer-0 Frozen & 80.9 & 71.8 & 1.512 & --- & 1.226 & --- & $0.0_{\pm 0.0}$ & $0.0_{\pm 0.0}$ \\
+ & \textsc{MolGraft-Frozen} & \textbf{84.2} & \textbf{73.7} & \textbf{1.367} & --- & \textbf{1.140} & --- & $0.0_{\pm 0.0}$ & $0.0_{\pm 0.0}$ \\
+\cmidrule(lr){2-10}
+ & Layer-0 + LoRA & 87.3 & 71.6 & 1.223 & --- & \textbf{1.010} & --- & $-1.2_{\pm 2.2}$ & $-6.8_{\pm 2.3}$ \\
+ & \textsc{MolGraft-LoRA} & 87.5 & 81.3 & 1.096 & --- & 1.046 & --- & $-1.3_{\pm 2.7}$ & $-3.3_{\pm 1.1}$ \\
+ & SMILES-LoRA & \textbf{91.5} & \textbf{87.0} & \textbf{1.013} & --- & 1.031 & --- & $+1.2_{\pm 1.2}$ & $-3.3_{\pm 2.5}$ \\
 \bottomrule
 \end{tabular}}
-\caption{\textbf{Multi-Encoder and Cross-Family Downstream Performance (3-seed means; AUROC \% $\uparrow$ on \textsc{BBBP}/\textsc{BACE}, RMSE $\downarrow$ on \textsc{ESOL}/\textsc{Lipo}/\textsc{QM9}).} Direct Encoder MLP (no LLM): 2D $84.0/76.2/1.248/1.039/1.150/0.535$; 3D $83.6/76.5/1.077/\text{---}/1.070/0.885$. Bold marks best frozen and best LoRA LLM among displayed methods per block (ties both bolded). \textsc{ARC} ($200$) and \textsc{MMLU} ($232$) follow \textsc{BACE} tuning across all 3 seeds on both 3D suites (base: \textsc{Qwen3} $90.0/73.7\%$, \textsc{Llama-3.1} $81.5/66.4\%$; seed~42 on 2D). Canonical SDs, \textsc{Upper-LoRA}, zero-shot, and randomized-SMILES audits are in Appendix~\ref{app:phase3_full}.}
+\caption{\textbf{Multi-Encoder and Cross-Family Downstream Property Prediction (3-seed means).} Thin rules separate \emph{Frozen} and \emph{LoRA-Adapted} regimes; \textbf{bold} marks the single best method per regime on each molecular column. $\Delta$ARC ($200$) and $\Delta$MMLU ($232$) report percentage-point change from base (\textsc{Qwen3} $90.0/73.7\%$, \textsc{Llama-3.1} $81.5/66.4\%$) after \textsc{BACE} tuning (3-seed means on 3D, seed~42 on 2D). Full audits appear in Appendix~\ref{app:phase3_full}.}
 \label{tab:phase3}
 \end{table*}
 
-\section{Non-Destructive Downstream Integration}
-\label{sec:downstream}
-
-Does the mechanistic reading window pay off on supervised chemistry? We test 15 task$\times$encoder$\times$backbone settings over three seeds ($\{42,101,202\}$, \texttt{ddof=0} SDs): \textsc{Qwen3-8B} ($L^*{=}8$) with 2D \textsc{MoleculeSTM} (6 tasks) and 3D \textsc{Uni-Mol} (5 tasks), plus \textsc{Llama-3.1-8B} ($L^*{=}4$) with 3D \textsc{Uni-Mol} (4 tasks), alongside 2D/3D \textsc{ChEBI-20} captioning ($3{,}000$ train / $250$ audited test). LoRA baselines match rank/coverage ($r{=}8, \alpha{=}16$, \texttt{q\_proj}/\texttt{v\_proj}; \textsc{Upper-LoRA} adapts blocks $\ge L^*$).
-
-\paragraph{Placement Generalizes Across Encoders and Families.}
-The reading-window advantage transfers cleanly to supervised tuning (Table~\ref{tab:phase3}, Figure~\ref{fig:downstream}). With $0\%$ LLM updates, \textsc{MolGraft-Frozen} beats \textsc{Layer-0 Frozen} in \textbf{14/15} settings (losing only on \textsc{Qwen3}+3D \textsc{ESOL}, $1.354$ vs.\ $1.307$), beats \textsc{Layer-0+LoRA} on $9/11$ \textsc{Qwen3} tasks, and beats Direct 3D MLP on \textsc{BBBP} (both families) and \textsc{Qwen3} \textsc{BACE}/\textsc{QM9}-gap. With matched LoRA, \textsc{MolGraft-LoRA} beats \textsc{Layer-0+LoRA} in \textbf{14/15} settings (losing only on \textsc{Llama-3.1}+3D \textsc{QM9}-$\mu$, $1.046$ vs.\ $1.010$, while recovering $+9.7$ pp on \textsc{Llama-3.1} \textsc{BACE}).
-
-\paragraph{Task-Specific 3D Gains and 3-Seed Preservation.}
-Consistent with \S\ref{sec:phase1c}, gains over \textsc{SMILES-LoRA} are task-specific (Table~\ref{tab:phase3}; Appendix~\ref{app:phase3_full}). On \textsc{Qwen3}+3D, \textsc{MolGraft-LoRA} beats \textsc{SMILES-LoRA} on all three regression/quantum means (\textsc{ESOL}, \textsc{QM9}-$\mu$, and \textsc{QM9}-gap: $0.567$ vs.\ $0.593$ eV on randomized SMILES), while 2D \textsc{MolGraft-LoRA} leads Table~\ref{tab:phase3} on \textsc{BACE} and \textsc{ESOL} (\textsc{Upper-LoRA} $1.179$). Conversely, on \textsc{Llama-3.1}+3D, \textsc{SMILES-LoRA} beats \textsc{MolGraft-LoRA} head-to-head on all four tasks (leading $3/4$ overall; \textsc{Layer-0+LoRA} $1.010$ and \textsc{Upper-LoRA} $1.026$ lead \textsc{QM9}-$\mu$) and Direct 3D MLP reaches $1.077$ on \textsc{ESOL}, confirming this is primarily a \emph{placement result}. Across 3-seed \textsc{BACE}-tuned checkpoints, \textsc{SMILES-LoRA} drops \textsc{MMLU} by $-2.30$ pp (\textsc{Qwen3}) and $-3.30$ pp (\textsc{Llama-3.1}; \textsc{Layer-0+LoRA} $-6.75$ pp), whereas \textsc{MolGraft-Frozen} guarantees $0.00_{\pm 0.00}$ pp inactive drift on both families and \textsc{MolGraft-LoRA} keeps $0.00$ pp mean \textsc{MMLU} drift on \textsc{Qwen3} (\textsc{ARC} $-0.83$ pp) and recovers $+3.4$ pp over \textsc{Layer-0+LoRA} on \textsc{Llama-3.1} (still $-3.30$ pp vs.\ base).
-
-\begin{table}[t]
+\begin{table}[!ht]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{0.84}
-\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{0.83}
+\setlength{\tabcolsep}{2.4pt}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{llccccc}
 \toprule
-\textbf{Enc.} & \textbf{Method (\textsc{ChEBI-20})} & \textbf{B-4$\uparrow$} & \textbf{R-L$\uparrow$} & \textbf{PredP$\uparrow$} & \textbf{PredF1$\uparrow$} & \textbf{NLL$\downarrow$} \\
+\textbf{Enc.} & \textbf{Method} & \textbf{B-4$\uparrow$} & \textbf{R-L$\uparrow$} & \textbf{PredP$\uparrow$} & \textbf{PredF1$\uparrow$} & \textbf{NLL$\downarrow$} \\
 \midrule
 \multirow{5}{*}{\textbf{2D}}
  & Layer-0 Frozen & 2.72 & 21.4 & 60.3 & 10.2 & 1.438 \\
  & \textsc{MolGraft-Frozen} & \textbf{4.57} & \textbf{25.0} & \textbf{78.4} & \textbf{31.4} & \textbf{1.397} \\
- & SMILES-LoRA & 8.30 & 28.8 & \textbf{82.6} & 43.9 & 1.091 \\
+\cmidrule(lr){2-7}
  & Layer-0 + LoRA & 8.55 & \textbf{29.4} & 81.3 & 43.1 & 1.093 \\
  & \textsc{MolGraft-LoRA} & \textbf{8.66} & 29.0 & 81.1 & \textbf{44.0} & \textbf{1.086} \\
+ & SMILES-LoRA & 8.30 & 28.8 & \textbf{82.6} & 43.9 & 1.091 \\
 \midrule
 \multirow{5}{*}{\textbf{3D}}
  & Layer-0 Frozen & 4.55 & 23.9 & 61.0 & \textbf{46.6} & 1.443 \\
  & \textsc{MolGraft-Frozen} & \textbf{6.08} & \textbf{27.2} & \textbf{74.6} & 35.0 & \textbf{1.393} \\
- & SMILES-LoRA & 8.08 & 28.8 & \textbf{84.5} & 43.7 & 1.091 \\
+\cmidrule(lr){2-7}
  & Layer-0 + LoRA & 8.28 & 28.7 & 80.7 & 42.4 & 1.093 \\
  & \textsc{MolGraft-LoRA} & \textbf{8.41} & \textbf{29.2} & 79.0 & \textbf{45.1} & \textbf{1.086} \\
+ & SMILES-LoRA & 8.08 & 28.8 & \textbf{84.5} & 43.7 & 1.091 \\
 \bottomrule
 \end{tabular}}
-\caption{\textbf{\textsc{ChEBI-20} Captioning (seed~42, $n{=}250$, \textsc{Qwen3-8B} + 2D/3D).} Zero-shot: B-4 $1.10$, R-L $18.6$, PredP $83.5$, PredF1 $73.4$, NLL $2.697$. Wrong-molecule shift $\Delta_{\text{wrong}}$ for \textsc{MolGraft-Frozen}: $+0.0027$ (2D), $\mathbf{+0.0074}$ (3D), vs.\ $+0.0010$/$-0.00005$ (Layer-0 Frozen).}
+\caption{\textbf{\textsc{ChEBI-20} Captioning (seed~42, $n{=}250$, \textsc{Qwen3-8B} + 2D/3D).} Thin rules split Frozen and LoRA regimes; \textbf{bold} marks best per regime. B-4/R-L: BLEU-4/ROUGE-L; PredP/PredF1: heuristic predicate precision/F1. Zero-shot: B-4 $1.10$, R-L $18.6$, NLL $2.697$.}
 \label{tab:chebi}
 \end{table}
 
-\paragraph{Open-Ended Molecule Captioning (\textsc{ChEBI-20}).}
-On generation (Table~\ref{tab:chebi}, seed~42, $n{=}250$), \textsc{MolGraft-Frozen} beats \textsc{Layer-0 Frozen} on BLEU-4, R-L, and NLL for both encoders---$+68\%$ rel.\ BLEU-4 in 2D ($3.1\times$ PredF1) and $+34\%$ in 3D ($+13.6$ pp PredP, trading recall $37.7{\to}22.9\%$ and F1 $46.6{\to}35.0\%$ over $209$ vs.\ $421$ unique caption--predicate pairs)---with nearly $3\times$ stronger wrong-molecule shift in 3D ($+0.0074$ vs.\ $+0.0027$; 3D Layer-0 $-0.00005$). Among LoRA models, \textsc{MolGraft-LoRA} leads BLEU-4, PredF1, and NLL in both encoders (plus R-L in 3D; \textsc{SMILES-LoRA} was run separately per suite), while near-zero swap shifts ($-0.0003$/$+0.0002$) reflect limited graft reliance when all layers adapt.
+\subsection{Downstream Property Prediction, Depth Sweep, and Captioning}
+\label{sec:exp_downstream}
+
+\paragraph{Interior $L^*$ Beats Matched Layer~0 in 14/15 Frozen and 14/15 LoRA Settings.}
+With $0\%$ backbone updates (Table~\ref{tab:phase3}), \textsc{MolGraft-Frozen} outperforms capacity-matched \textsc{Layer-0 Frozen} in \textbf{14/15} settings across both encoders and both LLM families (losing only on \textsc{Qwen3}+3D \textsc{ESOL}) and beats \textsc{Layer-0+LoRA} on $9/11$ \textsc{Qwen3} tasks. With matched LoRA, \textsc{MolGraft-LoRA} outperforms \textsc{Layer-0+LoRA} in \textbf{14/15} settings (losing only on \textsc{Llama-3.1}+3D \textsc{QM9}-$\mu$, while gaining $+9.7$ pp on \textsc{Llama-3.1} \textsc{BACE}). Consistent with \S\ref{sec:phase1b}'s probes, gains over text-only \textsc{SMILES-LoRA} concentrate on 3D physical/quantum regression: on \textsc{Qwen3}+3D, \textsc{MolGraft-LoRA} leads \textsc{SMILES-LoRA} on all three regression means (\textsc{ESOL} $1.188$ vs.\ $1.242$, \textsc{QM9}-$\mu$ $0.992$ vs.\ $1.006$, \textsc{QM9}-gap $0.570$ vs.\ $0.575$ eV; $0.567$ vs.\ $0.593$ on randomized SMILES), while on \textsc{Llama-3.1}+3D \textsc{SMILES-LoRA} stays stronger on classification and \textsc{ESOL}. On \textsc{BACE}-tuned checkpoints (Figure~\ref{fig:downstream}c), frozen bypass guarantees exact $0.0_{\pm 0.0}$ pp inactive drift on both families, while \textsc{MolGraft-LoRA} keeps $0.0_{\pm 0.7}$ pp mean \textsc{MMLU} drift on \textsc{Qwen3} (vs.\ $-2.3$ pp for \textsc{SMILES-LoRA}) and halves \textsc{Layer-0+LoRA}'s $-6.8$ pp \textsc{MMLU} drop on \textsc{Llama-3.1}.
+
+\paragraph{Downstream 6-Depth Sweep Closes the Mechanistic Loop.}
+In a dedicated 4-epoch sweep across $L \in \{0, 4, 8, 12, 18, 27\}$ on frozen \textsc{Qwen3-8B}+3D over 3 seeds (Figure~\ref{fig:downstream}a; Appendix~\ref{app:controls}), $L^*{=}8$---selected strictly on minimal-edit validation pairs before seeing downstream tasks---achieves the highest observed \textsc{BACE} AUROC (\textbf{84.3$_{\pm 0.7}$\%} vs.\ $77.2_{\pm 1.3}\%$ at $L{=}0$, $79.7_{\pm 2.6}\%$ at $L{=}27$) and highest two-task \textsc{BACE}/\textsc{BBBP} mean (\textbf{87.1$_{\pm 0.3}$\%} vs.\ $81.5_{\pm 0.4}\%$ at $L{=}0$, $85.1_{\pm 1.2}\%$ at $L{=}27$) with the smallest \textsc{BACE} and two-task-mean SD. Trained cross-attention degrades more gradually at late depth than zero-shot replacement (\textsc{BBBP} $90.5\%$ at $L{=}27$), yet $L^*{=}8$ delivers the strongest overall trade-off without per-task depth search.
+
+\paragraph{Open-Ended \textsc{ChEBI-20} Captioning.}
+On \textsc{ChEBI-20} (Table~\ref{tab:chebi}), \textsc{MolGraft-Frozen} lifts BLEU-4 by \textbf{+68\%} rel.\ in 2D ($4.57$ vs.\ $2.72$, $3.1\times$ PredF1) and \textbf{+34\%} in 3D ($6.08$ vs.\ $4.55$), with stronger wrong-molecule NLL shift $\Delta_{\text{wrong}}$ ($+0.0027$ in 2D and $+0.0074$ in 3D vs.\ $+0.0010$/$-0.00005$ for Layer-0 Frozen); under LoRA, \textsc{MolGraft-LoRA} leads BLEU-4, PredF1, and NLL for both encoders (predicate recall analysis in Appendix~\ref{app:phase1b}).
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-Across four LLMs from three families, representational similarity dissociates from causal usability: per-atom pair-flips peak inside an early-mid reading window ($0$--$23\%$ depth) before hitting zero by $50$--$68\%$, while frozen pooled slots fail across \textsc{Qwen3} depths. \textsc{MolGraft} pairs reading-window per-atom grafting with closed-form cross-model bridges ($24/24$ overall, $16/16$ cross-family; $95/96$ overall and $63/64$ cross-family positive CIs on unseen slices) and beats Layer~0 in $14/15$ frozen ($0.00$ pp inactive drift) and $14/15$ LoRA downstream settings.
+Across four LLMs from three families, causal patching locates an early-mid molecular injection window ($0$--$23\%$ peaks; $95$--$100\%$ margin drop by $50$--$68\%$), explained on \textsc{Qwen3-8B} by a cross-token routing transition from the molecule span into downstream suffix tokens between $33\%$ and $50\%$ depth. Guided by this mechanism, \textsc{MolGraft} injects per-atom 2D/3D features at a validation-selected layer $L^*$: matching native SMILES hidden-state reinjection on pair-flip accuracy for frozen \textsc{Qwen3-8B} in 3D, transferring across LLM families without target backpropagation ($24/24$ wins), and outperforming capacity-matched Layer-0 placement in $14/15$ frozen ($0.0$ pp inactive drift) and $14/15$ LoRA settings without per-task depth search.
 
 \section*{Limitations}
-(1)~\textbf{Layer-0 adapter scope and bridge ablations:} Our Layer-0 controls match \textsc{MolGraft}'s exact \texttt{Align} projector and cross-attention capacity at $L{=}0$, isolating depth placement (while \texttt{+KL} adds distillation); comparing against full learned Layer-0 Q-Formers (\textsc{MolCA}/\textsc{BLIP-2}), hierarchical graph tokenizers (\textsc{HIGHT}/\textsc{LLaMo}), or orthogonal Procrustes bridges (\textsc{StateBridge}) at $L^*$ remains future work.
-(2)~\textbf{Causal metric, edit heterogeneity, and multiple testing:} Pair-flip accuracy uses a thresholded Yes/No logit-margin crossing on curated minimal edits (masking continuous signal such as $0.562$ AUROC at $0.0\%$ flip and wide per-edit variation: cyano $0$--$2\%$, nitro $0\%$); moreover, bridge validation used $200$--$300$ unlabeled molecules and $236$ labeled edit pairs, and our $2{,}000$-draw permutation $p$-values are nominal rather than family-wise corrected across all 120 contrasts.
-(3)~\textbf{Evaluation artifacts and scale:} General-NLP retention was audited on \textsc{ARC} ($200$) and the archived $232$-item \textsc{MMLU} panel (standard 57-subject default is $285$) tied to \textsc{BACE}-tuned checkpoints; \textsc{ChEBI-20} captioning is single-seed ($n{=}250$), used double-EOS target sequences (up to $97$ tokens; Appendix~\ref{app:phase1b}), and its 8-regex predicate heuristic has known lexical--SMARTS mismatches (\emph{furan/thiophene} vs.\ 6-membered aromatic rings; \emph{carboxylate} vs.\ neutral \texttt{--COOH}); the regression prefix parser can truncate scientific notation (e.g., \texttt{1.2e3}$\to$\texttt{1.0}); and our study covers $7$--$12$B backbones with seeded RDKit ETKDGv3+MMFF/UFF conformers rather than $70$B+ models or multi-conformer ensembles.
+(1)~\textbf{Layer-0 adapter and pooling scope:} Our Layer-0 controls match \textsc{MolGraft}'s exact \texttt{Align} projector and cross-attention capacity at $L{=}0$ to isolate depth placement; comparing against full learned Layer-0 Q-Formers (\textsc{MolCA}/\textsc{BLIP-2}) or hierarchical graph tokenizers (\textsc{HIGHT}/\textsc{LLaMo}), and testing learned pooled resamplers at $L^*$, remain important future work.
+(2)~\textbf{3D geometry and edit coverage:} While fixed-\textsc{Uni-Mol} coordinate ablations confirm coordinate sensitivity (strongly above noisy 3D, with smaller margins over flat 2D layouts), minimal-edit functional-group queries can largely be solved from 2D topology and exhibit wide per-edit variation (Phase~2 \texttt{Align}: cyano $0$--$4\%$, nitro $0\%$); evaluating conformer-dependent stereoisomer tasks is a valuable next step.
+(3)~\textbf{Evaluation scope and artifacts:} General-NLP retention was audited on \textsc{ARC} ($200$) and the archived $232$-item \textsc{MMLU} panel tied to \textsc{BACE}-tuned checkpoints; \textsc{ChEBI-20} captioning is single-seed ($n{=}250$) with an 8-regex predicate heuristic and double-EOS target sequences (Appendix~\ref{app:phase1b}); bridge selection uses $200$--$300$ unlabeled validation molecules and $236$ edit pairs for $L^*$; and our study covers $7$--$12$B backbones with single RDKit conformers rather than $70$B+ models.
 
 \section*{Ethics Statement}
 All datasets (\textsc{MoleculeNet}, \textsc{QM9}, \textsc{ChEBI-20}, \textsc{ARC-Challenge}, \textsc{MMLU}) and models (\textsc{Qwen3}, \textsc{Qwen2.5}, \textsc{Gemma-3}, \textsc{Llama-3.1}, \textsc{MoleculeSTM}, \textsc{Uni-Mol}, \textsc{MoLFormer}) are public academic resources used solely for representation analysis, standard physicochemical property prediction, molecule captioning, and general-domain question answering.
@@ -322,7 +333,7 @@ All datasets (\textsc{MoleculeNet}, \textsc{QM9}, \textsc{ChEBI-20}, \textsc{ARC
 \section{Complete Phase 2 Cross-Model Transfer Table}
 \label{app:phase2}
 
-Table~\ref{tab:app_phase2_full} lists all $24$ encoder $\times$ target LLM $\times$ anchor budget cells ($N \in \{50, 200, 500, 1000\}$) evaluated on $376$ locked minimal-edit test pairs, with nominal one-sided cluster-permutation $p$-values ($2{,}000$ Monte Carlo sign flips over $111$ scaffold clusters with $+1$ correction) comparing \texttt{Align} against \textsc{DirectRidge} and \textsc{ElNull}.
+Table~\ref{tab:app_phase2_full} lists all $24$ encoder $\times$ target LLM $\times$ anchor budget cells ($N \in \{50, 200, 500, 1000\}$) evaluated on $376$ locked minimal-edit test pairs, with one-sided cluster-permutation $p$-values ($2{,}000$ Monte Carlo sign flips over $111$ scaffold clusters with $+1$ correction) comparing \texttt{Align} against \textsc{DirectRidge} and \textsc{ElNull}. Across all $120$ contrasts ($24 \times 5$ controls), $119/120$ are significant under pooled Benjamini--Hochberg FDR ($q{<}0.05$; pooled 120-contrast Holm is uninformative because $1/2001{=}0.00050 > 0.05/120{=}0.00042$). Under subgroup Holm--Bonferroni ($\alpha{=}0.05$), $60/60$ 3D contrasts, $58/60$ 2D contrasts, and $46/48$ pooled Ridge/ElNull contrasts remain significant.
 
 \begin{table*}[t]
 \centering
@@ -369,67 +380,105 @@ Table~\ref{tab:app_phase2_full} lists all $24$ encoder $\times$ target LLM $\tim
 \label{tab:app_phase2_full}
 \end{table*}
 
-\section{Depth Curves, Bridge Conditioning, and Implementation Details}
+\section{Depth Curves, Probes, and Implementation Details}
 \label{app:phase1b}
 
-Table~\ref{tab:app_phase1b} reports Gate~1 causal minimal-edit pair-flip accuracy across all six sampled depths per LLM (cyclic-shifted wrong-donor balanced accuracy: $0.495$--$0.517$). Backbones load in \texttt{bfloat16}.
+Table~\ref{tab:app_phase1b} reports Gate~1 pair-flip accuracy and continuous mean margin shift $\Delta m$ across all six sampled depths per LLM (cyclic-shifted wrong-donor pair-flip $0.0$--$5.1\%$, bAcc $0.495$--$0.517$). Table~\ref{tab:phase1c} reports train-fitted, validation-tuned linear probe performance on frozen \textsc{Qwen3-8B}.
 
-\paragraph{Affine Bridge Conditioning.}
-Closed-form bridges center pooled source and target anchor-atom matrices ($\tilde{X}_A = X_A - \mu_A$, $\tilde{X}_B = X_B - \mu_B$) without whitening, truncate the singular directions of $\tilde{X}_A = U S V^\top$ to rank $r$, and compute $W_r = V_r\,\mathrm{diag}(s_i/(s_i^2{+}\alpha))\,U_r^\top\tilde{X}_B$ in \texttt{float64} via CUDA symmetric Gram eigendecomposition (CPU SVD fallback). Hyperparameters $\alpha \in \{0.1, 1, 10, 100, 1000\}$ and $r \in \{\text{full}, 256, 512, 1024\}$ (direct ridge: $\{\text{full}, 128, 256, 512\}$) maximize validation $R^2$ (equivalent to pooled MSE) on $200$ (Gate~2) or up to $300$ eligible (Phase~2) unlabeled validation molecules, staying numerically stable across widths $d \in [3584, 4096]$ and anchor-atom counts $N_{\text{atoms}} \in [1{,}541, 36{,}885]$ main ($[1{,}514, 36{,}565]$ disjoint).
+\paragraph{Registry, Alignment, and Bridge Conditioning.}
+The locked scaffold-disjoint registry comprises: (i)~geometry cohort ($1{,}000$/$400$/$600$ cyclic-scaffold mols; $562/600$ within \textsc{MoLFormer}'s cap; cross-spelling allows canonical fallback when $<5$ randomizations exist); (ii)~minimal-edit pairs ($236$ val / $376$ test across $111$ scaffold clusters: $50$ each adding aromatic Cl, F, OH, CN, NO$_2$, COOH, CONH$_2$, plus $26$ phenyl$\to$pyridine); (iii)~$5{,}000$ unlabeled distillation molecules scaffold-disjoint from the reserved MoleculeNet, ChEBI, geometry, and edit holdouts; and (iv)~test splits for \textsc{BBBP} ($197$), \textsc{BACE} ($152$), \textsc{ESOL} ($111$), \textsc{Lipo} ($420$), separate within-\textsc{QM9} scaffold splits ($3{,}000$ [$450$ test] in probing/ablation; $2{,}000$ [$300$ test] in tuning, gap $\times 27.211386$ eV), and \textsc{ChEBI-20} ($3{,}000$/$250$). Test-set shared BPE atom-token fraction ($1{-}\#\text{unique}/\#\text{atoms}$) is $0.274$ on \textsc{Qwen}/\textsc{Llama} and $0.346$ on \textsc{Gemma} (val: $0.327/0.423$); permutation strata bin by \texttt{heavy\_atoms//3} $\times$ ring indicator. Closed-form bridges center pooled anchor-atom matrices without whitening, truncate singular directions of $\tilde{X}_A$ to rank $r$, and compute $W_r$ in \texttt{float64} via CUDA symmetric Gram eigendecomposition (CPU SVD fallback), tuning $\alpha \in \{0.1,1,10,100,1000\}$ and $r \in \{\text{full},256,512,1024\}$ (direct ridge: $\{\text{full},128,256,512\}$) by validation $R^2$ on $200$ (Gate~2) or up to $300$ eligible (Phase~2) unlabeled val molecules across $N_{\text{atoms}} \in [1{,}541, 36{,}885]$ main ($[1{,}514, 36{,}565]$ disjoint).
 
-\paragraph{Downstream Training Details.}
-In Phase~3 MoleculeNet and \textsc{QM9} runs, LoRA adapters ($r{=}8$, $\alpha{=}16$, dropout $0.05$, \texttt{q\_proj}/\texttt{v\_proj}; graft LR $10^{-3}$, LoRA LR $2{\times}10^{-4}$, batch $8$, $4$ epochs in launched runs; CLI default $5$, with \textsc{Qwen3}+2D MoleculeNet and dedicated \textsc{Qwen3}+3D \textsc{QM9} JSONs not logging epoch count) are unloaded via \texttt{model.unload()} and verified via a fixed-prompt final-position full-vocabulary logit canary ($<10^{-4}$). \textsc{ChEBI-20} captioning uses microbatch $2$ with $4$-step gradient accumulation (effective batch $8$, $2$ epochs, $95$ content tokens + double-EOS up to $97$ supervised tokens in training/NLL, $64$-new-token greedy generation cap, unweighted batch-mean test NLL) and \texttt{model.unload()}; its 8-regex predicate heuristic counts unique caption--predicate pairs and maps \emph{furan/thiophene} to 6-membered aromatic rings and \emph{carboxylate} to neutral \texttt{--COOH}. Regression uses an anchored numeric-prefix parser (which rejects cap-truncated outputs but can truncate scientific notation like \texttt{1.2e3}$\to$\texttt{1.0} if generated). For \textsc{ChEBI-20} macrocycles exceeding \textsc{Uni-Mol}'s $256$-atom crop, \texttt{strict\_atom\_order=False} checks crop length $\le 256$ and that known-element counts do not exceed source counts (ignoring \texttt{[UNK]}; ordered subsequence below $256$). The archived \textsc{MMLU} panel contains $232$ items (CLI default is $285$ across $57$ subjects).
+\paragraph{Downstream Training and Evaluation Notes.}
+Backbones load in \texttt{bfloat16}. Phase~3 LoRA runs use $r{=}8$, $\alpha{=}16$, dropout $0.05$, \texttt{q\_proj}/\texttt{v\_proj}, graft LR $10^{-3}$, LoRA LR $2{\times}10^{-4}$, batch $8$, $4$ epochs in launched scripts (CLI default $5$; none of the five main MoleculeNet/QM9 JSONs serialize epoch count explicitly; the Table~\ref{tab:app_controls}C depth sweep is a separate dedicated 4-epoch run), unloading via \texttt{model.unload()} verified by a fixed-prompt final-position full-vocabulary logit canary ($<10^{-4}$). \textsc{ChEBI-20} captioning uses microbatch $2$ with $4$-step gradient accumulation ($2$ epochs, $95$ content tokens + double-EOS up to $97$ supervised tokens in training/NLL, $64$-new-token greedy generation cap, unweighted batch-mean test NLL); its 8-regex predicate heuristic counts unique caption--predicate pairs (3D \textsc{MolGraft-Frozen} trades recall $37.7{\to}22.9\%$ and F1 $46.6{\to}35.0\%$ as predicted pairs drop $421{\to}209$; lexical patterns map \emph{furan/thiophene} to 6-membered aromatic rings and \emph{carboxylate} to neutral \texttt{--COOH}; LoRA swap shifts $-0.0003$/$+0.0002$; \textsc{SMILES-LoRA} was run separately per suite). Regression uses an anchored numeric-prefix parser (we fixed its scientific-notation regex in the released codebase; archived outputs targeted $O(1)$ decimal values). For \textsc{ChEBI-20} macrocycles exceeding \textsc{Uni-Mol}'s $256$-atom crop, \texttt{strict\_atom\_order=False} checks crop length $\le 256$ and known-element counts $\le$ source counts (ignoring \texttt{[UNK]}). The archived \textsc{MMLU} panel contains $232$ items (CLI default $285$ across $57$ subjects).
 
 \begin{table}[t]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{2.8pt}
+\setlength{\tabcolsep}{2.2pt}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{lcccccc}
 \toprule
 \textbf{LLM (Layers)} & \textbf{0\%} & \textbf{10--13\%} & \textbf{21--23\%} & \textbf{32--34\%} & \textbf{50\%} & \textbf{66--68\%} \\
 \midrule
-Qwen3-8B (36L) & 34.6 & 38.0 & \textbf{46.0} & 38.6 & 0.0 & 0.0 \\
-Qwen2.5-7B (28L) & \textbf{38.6} & 32.7 & 31.9 & 32.2 & 18.4 & 0.0 \\
-Gemma-3-12B (48L) & 34.8 & 47.1 & \textbf{51.9} & 46.5 & 0.0 & 0.0 \\
-Llama-3.1-8B (32L) & 31.6 & \textbf{33.2} & 23.4 & 7.7 & 0.0 & 0.0 \\
+Qwen3-8B (36L) & 34.6 (+3.2) & 38.0 (+3.4) & \textbf{46.0} (+4.0) & 38.6 (+3.1) & 0.0 (+0.2) & 0.0 (+0.0) \\
+Qwen2.5-7B (28L) & \textbf{38.6} (+7.5) & 32.7 (+5.9) & 31.9 (+6.0) & 32.2 (+5.8) & 18.4 (+3.2) & 0.0 ($-$0.1) \\
+Gemma-3-12B (48L) & 34.8 (+7.3) & 47.1 (+8.9) & \textbf{51.9} (+9.4) & 46.5 (+8.2) & 0.0 ($-$0.1) & 0.0 ($-$0.1) \\
+Llama-3.1-8B (32L) & 31.6 (+1.0) & \textbf{33.2} (+1.1) & 23.4 (+0.8) & 7.7 (+0.1) & 0.0 (+0.0) & 0.0 (+0.0) \\
 \bottomrule
 \end{tabular}}
-\caption{\textbf{Phase 1B Gate 1 Causal Flip Accuracy (\%) vs.\ Relative Depth across 4 LLMs ($n{=}376$).}}
+\caption{\textbf{Gate-1 Causal Depth Curves Across 4 LLMs ($n{=}376$ test pairs).} Pair-flip accuracy (\%) with continuous mean margin shift $\Delta m$ in parentheses.}
 \label{tab:app_phase1b}
 \end{table}
 
 \begin{table}[t]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{0.86}
-\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{0.88}
+\setlength{\tabcolsep}{2.4pt}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{lccccc}
 \toprule
-\textbf{Task (Metric)} & \textbf{LLM$_{L8}$} & \textbf{2D} & \textbf{L8+2D} & \textbf{3D} & \textbf{L8+3D} \\
+\textbf{Frozen Probe (\textsc{Qwen3})} & \textbf{BBBP$\uparrow$} & \textbf{BACE$\uparrow$} & \textbf{ESOL$\downarrow$} & \textbf{QM9-$\mu$$\downarrow$} & \textbf{QM9-gap$\downarrow$} \\
 \midrule
-BBBP (AUROC$\uparrow$) & \textbf{0.903} & 0.802 & 0.896 & 0.788 & 0.896 \\
-BACE (AUROC$\uparrow$) & \textbf{0.904} & 0.735 & 0.902 & 0.728 & 0.880 \\
-ESOL (RMSE$\downarrow$) & 1.069 & 1.754 & 1.081 & 1.230 & \textbf{0.974} \\
-Lipo (RMSE$\downarrow$) & 0.864 & 0.961 & \textbf{0.863} & 1.011 & 0.870$^\dagger$ \\
-QM9-$\mu$ (RMSE$\downarrow$) & 1.095 & 1.134 & 1.072 & 1.087 & \textbf{1.068} \\
-QM9-gap (RMSE$\downarrow$) & 0.582 & 0.586 & 0.561 & 0.911 & \textbf{0.554} \\
+LLM SMILES ($L{=}8$) & \textbf{0.903} & \textbf{0.904} & 1.069 & 1.095 & 0.582 \\
+2D \textsc{MoleculeSTM} Only & 0.802 & 0.735 & 1.754 & 1.134 & 0.586 \\
+3D \textsc{Uni-Mol} Only & 0.788 & 0.728 & 1.230 & 1.087 & 0.911 \\
+LLM ($L{=}8$) + 2D & 0.896 & 0.902 & 1.081 & 1.072 & 0.561 \\
+LLM ($L{=}8$) + 3D & 0.896 & 0.880 & \textbf{0.974} & \textbf{1.068} & \textbf{0.554} \\
 \bottomrule
 \end{tabular}}
-\caption{\textbf{Phase 1C Linear Probing Complementarity on Frozen \textsc{Qwen3-8B}.} $^\dagger$At $L{=}27$, \textsc{Lipo} improves $0.922{\to}\mathbf{0.849}$ with \textsc{Uni-Mol}.}
+\caption{\textbf{Phase 1C Linear Complementarity Probes on Frozen \textsc{Qwen3-8B}.} Test linear AUROC ($\uparrow$) on \textsc{BBBP}/\textsc{BACE}; linear RMSE ($\downarrow$) on \textsc{ESOL}/\textsc{QM9}. At late depth ($L{=}27$), adding 3D lowers \textsc{Lipo} RMSE ($0.922{\to}0.849$).}
 \label{tab:phase1c}
 \end{table}
+
+\section{Causal Routing Controls, Bridge Ablation, and Depth Sweep}
+\label{app:controls}
+
+Table~\ref{tab:app_controls} reports all targeted mechanistic controls on \textsc{Qwen3-8B} ($n{=}376$ edits), the bridge ablation and full-budget $N{=}5{,}000$ target projector on \textsc{Qwen3}@$L{=}8 \to$ \textsc{Llama-3.1}@$L{=}4$ (3D \textsc{Uni-Mol}), and the 6-depth downstream sweep on frozen \textsc{Qwen3-8B}+3D.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{0.88}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\multicolumn{7}{l}{\textbf{(A) Cross-Token Routing Phase Transition on \textsc{Qwen3-8B} ($n{=}376$; Clean Real SMILES: $55.1\%$ Flip, $96.3\%$ Dir, $\Delta m{=}+5.49$)}} \\
+\textbf{Intervention Protocol} & \textbf{$L{=}0$ (0\%)} & \textbf{$L{=}4$ (11\%)} & \textbf{$L{=}8$ (22\%)} & \textbf{$L{=}12$ (33\%)} & \textbf{$L{=}18$ (50\%)} & \textbf{$L{=}24$ (67\%)} \\
+\midrule
+Mol-Span Injection (Sufficiency): Flip / Dir / $\Delta m$ & 34.6 / 89.6 / +3.23 & 38.0 / 88.8 / +3.45 & \textbf{46.0} / 89.9 / +4.01 & 38.6 / 88.0 / +3.11 & 0.0 / 65.2 / +0.21 & 0.0 / 39.1 / +0.01 \\
+Real-SMILES Mol-Span Ablation (Necessity): Flip / Dir / $\Delta m$ & 0.0 / 32.2 / $-$0.01 & 0.0 / 35.4 / $-$0.01 & 0.3 / 35.4 / $-$0.00 & 0.0 / 51.1 / +0.05 & 46.8 / 96.3 / +4.14 & \textbf{55.1} / 95.2 / +5.57 \\
+Post-Mol Readout Patching: Flip / Dir / $\Delta m$ & --- & --- & 0.5 / 23.4 / $-$0.03 & 0.0 / 50.0 / +0.06 & 46.0 / 97.6 / +4.03 & \textbf{55.1} / 95.7 / +5.50 \\
+\midrule
+\multicolumn{7}{l}{\textbf{(B) Closed-Form Bridge Ablation \& Full-Budget Target Projector (\textsc{Qwen3}@$L{=}8 \to$ \textsc{Llama-3.1}@$L{=}4$, 3D \textsc{Uni-Mol}, $d{=}4096$)}} \\
+\textbf{Method (Zero Target Backprop unless noted)} & \textbf{$N{=}50$ Flip (Ctrl)} & \textbf{$N{=}200$ Flip (Ctrl)} & \textbf{$N{=}500$ Flip (Ctrl)} & \textbf{$N{=}1000$ Flip (Ctrl)} & \textbf{Val $R^2$ ($N{=}50/1k$)} & \textbf{AUROC} \\
+\midrule
+Centered Orthogonal Procrustes (\citealp{schonemann1966procrustes}) & 17.0 (52.9) & 14.6 (53.7) & 14.9 (53.2) & 15.7 (53.2) & $-$336.9 / $-$335.0 & 0.494 \\
+No-Cap Ridge / \textsc{MolGraft} Rank-Tuned Ridge & \textbf{33.0} (87.5) & \textbf{34.6} (87.9) & \textbf{34.3} (87.5) & \textbf{35.1} (87.1) & \textbf{0.825} / \textbf{0.927} & \textbf{0.822} \\
+Direct Target Projector ($N{=}5{,}000$, 20 ep.\ on \textsc{Llama-3.1}) & \multicolumn{4}{c}{28.2\% Flip (89.6\% Ctrl, $\Delta m{=}+1.03$, 94.1\% Dir, 67.0s train)} & --- & 0.803 \\
+\midrule
+\multicolumn{7}{l}{\textbf{(C) Dedicated 6-Depth Downstream Sweep on Frozen \textsc{Qwen3-8B} + 3D \textsc{Uni-Mol} (3-seed mean $\pm$ \texttt{ddof=0} SD, AUROC \% $\uparrow$)}} \\
+\textbf{Task} & \textbf{$L{=}0$ (0\%)} & \textbf{$L{=}4$ (11\%)} & \textbf{$L{=}8$ ($L^*$, 22\%)} & \textbf{$L{=}12$ (33\%)} & \textbf{$L{=}18$ (50\%)} & \textbf{$L{=}27$ (75\%)} \\
+\midrule
+\textsc{BACE} (Frozen Graft) & 77.2$_{\pm 1.3}$ & 83.7$_{\pm 1.0}$ & \textbf{84.3}$_{\pm 0.7}$ & 81.9$_{\pm 1.9}$ & 83.4$_{\pm 0.8}$ & 79.7$_{\pm 2.6}$ \\
+\textsc{BBBP} (Frozen Graft) & 85.8$_{\pm 1.6}$ & 88.8$_{\pm 1.6}$ & 90.0$_{\pm 0.3}$ & 89.4$_{\pm 1.3}$ & 88.9$_{\pm 0.0}$ & \textbf{90.5}$_{\pm 0.4}$ \\
+2-Task Mean (paired-seed SD) & 81.5$_{\pm 0.4}$ & 86.3$_{\pm 0.6}$ & \textbf{87.1}$_{\pm 0.3}$ & 85.7$_{\pm 1.6}$ & 86.1$_{\pm 0.4}$ & 85.1$_{\pm 1.2}$ \\
+\bottomrule
+\end{tabular}}
+\caption{\textbf{Mechanistic Routing Controls, Bridge Ablation, Full-Budget Target Projector, and Downstream Depth Sweep.} In (B), validation selects no explicit rank cap ($\alpha{=}100$), so both ridge bridges coincide (AUROC shown at $N{=}50$ for bridges and $N{=}5{,}000$ for Direct Target). (C) is a dedicated 4-epoch sweep separate from Table~\ref{tab:phase3}.}
+\label{tab:app_controls}
+\end{table*}
 
 \section{Per-Edit Breakdown Across All Eight Edit Types}
 \label{app:edits}
 
-Table~\ref{tab:app_edits} reports all eight minimal-edit types ($n{=}376$ total) for native \textsc{Qwen3-8B} ($L{=}0$ vs.\ $L{=}8$) and Gate-2 cross-family transfer ($N{=}500$) into \textsc{Gemma-3-12B} and \textsc{Llama-3.1-8B}.
+Table~\ref{tab:app_edits} decomposes native \textsc{Qwen3} and $N{=}500$ Gate-2 cross-family transfer across all eight minimal-edit categories.
 
 \begin{table*}[t]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{4.0pt}
+\setlength{\tabcolsep}{3.8pt}
 \begin{tabular}{lccccccccc}
 \toprule
  & & \multicolumn{2}{c}{\textbf{Qwen3 Native}} & \multicolumn{3}{c}{\textbf{Qwen3$\to$Gemma3 ($N{=}500$)}} & \multicolumn{3}{c}{\textbf{Qwen3$\to$Llama3.1 ($N{=}500$)}} \\
@@ -453,7 +502,7 @@ Phenyl $\to$ Pyridine & 26 & 30.8 & 19.2 & 0.0 & 0.0 & 3.8 & 7.7 & \textbf{30.8}
 \section{Strict Disjoint-Anchor Verification (2D and 3D)}
 \label{app:disjoint}
 
-Table~\ref{tab:app_disjoint} reports cross-model transfer of the frozen 2D and 3D \textsc{Qwen3-8B} projectors when fitting $T_{A\to B}$ strictly on two disjoint unseen anchor slices (\texttt{draw\_0}: $[5{,}000{:}6{,}000]$; \texttt{draw\_1}: $[6{,}000{:}7{,}000]$; \texttt{anchor\_distill\_overlap}$=0$, inter-draw overlap $=0$). Across all $48$ encoder $\times$ target $\times$ budget $\times$ slice cells ($96$ individual intervals), \textsc{MolGraft} (\texttt{Align}) achieves $96/96$ positive point margins and $95/96$ strictly positive $95\%$ scaffold-cluster bootstrap CIs ($48/48$ in 2D; $47/48$ in 3D, sole borderline interval \textsc{Gemma-3} 3D \texttt{draw\_0} $N{=}1{,}000$: $[-0.6, +6.8]$ pp).
+Table~\ref{tab:app_disjoint} reports cross-model transfer when fitting $T_{A\to B}$ strictly on two disjoint unseen encoder-eligible anchor slices (\texttt{draw\_0}: $[5{,}000{:}6{,}000]$; \texttt{draw\_1}: $[6{,}000{:}7{,}000]$; molecular identity \texttt{overlap}$=0$). Across all $48$ cells ($96$ contrasts), \textsc{MolGraft} (\texttt{Align}) achieves $96/96$ positive margins and $95/96$ strictly positive $95\%$ scaffold-cluster bootstrap CIs ($48/48$ in 2D; $47/48$ in 3D; cross-family $64/64$ positive, $63/64$ CIs $>0$).
 
 \begin{table*}[t]
 \centering
@@ -498,14 +547,14 @@ Table~\ref{tab:app_disjoint} reports cross-model transfer of the frozen 2D and 3
  & & Slice 1 & 200 / 500 & 35.1 / 33.8 & \textbf{35.4} / 33.0 & 14.6 / 16.5 & $[+15.8,+25.1]$ / $[+13.2,+21.3]$ & 23.7 / 24.5 & $[+7.0,+15.8]$ / $[+5.5,+13.2]$ \\
 \bottomrule
 \end{tabular}}
-\caption{\textbf{Strict Disjoint-Anchor Verification (2D \textsc{MoleculeSTM} and 3D \textsc{Uni-Mol}, \texttt{overlap}$=0$, Pair-Flip Accuracy \% and 95\% Scaffold-Cluster Bootstrap CIs in pp, $n{=}376$).} Bold marks the row maximum among \texttt{Align} and \texttt{+KL} (ties both bolded). Across $48$ cells ($96$ contrasts), \texttt{Align} achieves $96/96$ positive margins and $95/96$ strictly positive 95\% CIs.}
+\caption{\textbf{Strict Disjoint-Anchor Verification (2D and 3D, \texttt{overlap}$=0$, Pair-Flip Accuracy \% and 95\% Scaffold-Cluster Bootstrap CIs in pp, $n{=}376$).} Bold marks row maximum among \texttt{Align} and \texttt{+KL}.}
 \label{tab:app_disjoint}
 \end{table*}
 
 \section{Controlled Fixed-\textsc{Uni-Mol} Coordinate Ablation}
 \label{app:3d_ablation}
 
-Holding \textsc{Uni-Mol} v1 weights fixed and changing only input coordinates tests coordinate sensitivity (Table~\ref{tab:app_3d_ablation}). Conformer statistics recorded under the bounded ablation worker (seeded $200$-iter ETKDGv3 + $150$-iter MMFF/UFF optimization retaining embedded coordinates on non-convergence, $5$s \texttt{future.result} retrieval timeout; saved 3D projector scores $39.6\%$ on this path vs.\ $39.9\%$ in Table~\ref{tab:phase2_source}): ESOL/QM9 union ($n{=}4{,}110$): $98.03\%$ ETKDG ($4{,}029$), $90.22\%$ converged FF-opt ($3{,}708$), $1.97\%$ 2D fallback ($81$); Phase~2 union ($n{=}6{,}787$, used for scored evaluation): $91.69\%$ ETKDG ($6{,}223$), $14.38\%$ converged FF-opt ($976$), $8.31\%$ 2D fallback ($564$); separate regeneration audit of Phase~2 test edit molecules ($n{=}487$, coordinates discarded): $99.79\%$ ETKDG ($486/487$), $21.77\%$ converged FF-opt ($106$), $0.21\%$ 2D fallback ($1/487$).
+Holding \textsc{Uni-Mol} v1 weights fixed and changing only input coordinates tests coordinate sensitivity (Table~\ref{tab:app_3d_ablation}). Conformer statistics recorded under the bounded ablation worker (seeded $200$-iter ETKDGv3 + $150$-iter MMFF/UFF optimization retaining embedded coordinates on non-convergence, $5$s \texttt{future.result} timeout): ESOL/QM9 union ($n{=}4{,}110$): $98.03\%$ ETKDG ($4{,}029$), $90.22\%$ converged FF-opt ($3{,}708$), $1.97\%$ 2D fallback ($81$); Phase~2 union ($n{=}6{,}787$, used for scored evaluation): $91.69\%$ ETKDG ($6{,}223$), $14.38\%$ converged FF-opt ($976$), $8.31\%$ 2D fallback ($564$); separate regeneration audit of Phase~2 test edit molecules ($n{=}487$): $99.79\%$ ETKDG ($486/487$), $21.77\%$ converged FF-opt ($106$), $0.21\%$ 2D fallback ($1/487$).
 
 \begin{table*}[t]
 \centering
@@ -530,7 +579,7 @@ Holding \textsc{Uni-Mol} v1 weights fixed and changing only input coordinates te
 \section{Complete Phase 3 Canonical SDs and Randomized-SMILES Audit}
 \label{app:phase3_full}
 
-Table~\ref{tab:app_phase3_full} reports 3-seed canonical means $\pm$ \texttt{ddof=0} SDs and 3-seed randomized-SMILES means (3 non-canonical spellings/mol) for trained methods, plus seed-42 Zero-Shot baselines across all three Phase~3 suites (for \textsc{Qwen3}+3D, \textsc{BBBP}/\textsc{BACE}/\textsc{ESOL} come from the MoleculeNet suite and \textsc{QM9}-$\mu$/gap from the dedicated \textsc{QM9} suite). Zero-shot regression coverage on \textsc{Qwen3-8B} is $30.6\%$ on \textsc{ESOL} ($2.392$ imputed; train-mean $2.402$), $9.5\%$ on \textsc{Lipo} ($1.207$; train-mean $1.200$), and $100.0\%$ on \textsc{QM9}-$\mu$/gap and \textsc{Llama-3.1} \textsc{ESOL}/\textsc{QM9}-$\mu$; all trained methods achieve $100.0\%$ parse coverage under the implemented prefix parser except \textsc{Qwen3}+2D \textsc{Layer-0 Frozen} on \textsc{Lipo} ($99.9\%$, one missed item in one seed).
+Table~\ref{tab:app_phase3_full} reports 3-seed canonical means $\pm$ \texttt{ddof=0} SDs and 3-seed randomized-SMILES means (3 non-canonical spellings/mol) for trained methods, plus seed-42 Zero-Shot baselines across all three Phase~3 suites (Direct Encoder MLP without LLM: 2D $84.0/76.2/1.248/1.039/1.150/0.535$; 3D $83.6/76.5/1.077/\text{---}/1.070/0.885$; for \textsc{Qwen3}+3D, \textsc{BBBP}/\textsc{BACE}/\textsc{ESOL} come from the MoleculeNet suite and \textsc{QM9}-$\mu$/gap from the dedicated \textsc{QM9} suite). Zero-shot regression coverage on \textsc{Qwen3-8B} is $30.6\%$ on \textsc{ESOL} ($2.392$ imputed; train-mean $2.402$), $9.5\%$ on \textsc{Lipo} ($1.207$; train-mean $1.200$), and $100.0\%$ on \textsc{QM9}-$\mu$/gap and \textsc{Llama-3.1}; all trained methods achieve $100.0\%$ parse coverage under the implemented prefix parser except \textsc{Qwen3}+2D \textsc{Layer-0 Frozen} on \textsc{Lipo} ($99.9\%$, one missed item in one seed).
 
 \begin{table*}[t]
 \centering

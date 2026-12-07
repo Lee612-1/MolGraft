@@ -1,4 +1,4 @@
-"""Programmatically dump every single verified number for the ACL 2027 v3 paper
+"""Programmatically dump every single verified number for the ACL 2027 paper
 directly from the unmodified JSON results on disk. Zero hand transcription!
 """
 from __future__ import annotations
@@ -136,6 +136,43 @@ def main():
             wd = r["nll_wrong_minus_true"]
             wds = f"{wd:+.5f}" if wd is not None else "None"
             print(f"  {m:16s}: B4={nlg['bleu4']*100:.2f} R1={nlg['rouge1']*100:.1f} RL={nlg['rougeL']*100:.1f} PredP={fv['micro_fact_precision']*100:.1f} PredR={fv['micro_fact_recall']*100:.1f} PredF1={fv['micro_fact_f1']*100:.1f} NLL={r['test_nll']:.3f} dWrong={wds}")
+
+    print("\n================ 5. ROUTING CONTROLS, BRIDGE ABLATION & 5K TARGET UPPER BOUND ================")
+    rc_path = ROOT / "results/phase2/reviewer_controls_results.json"
+    if rc_path.exists():
+        rc = load("results/phase2/reviewer_controls_results.json")
+        cc = rc["block_a_causal_controls"]
+        cl = cc["real_smiles_mol_ablation"]["clean_real_smiles"]
+        print(f"  Clean real SMILES: flip={cl['pair_flip_acc']*100:.1f}% dir={cl['directional_acc']*100:.1f}% dm={cl['mean_margin_shift']:+.2f} AUROC={cl['target_auroc']:.3f}")
+        for grp, dmap in [
+            ("placeholder_atom_patching", cc["placeholder_atom_patching"]),
+            ("real_smiles_mol_ablation", cc["real_smiles_mol_ablation"]["ablation_by_depth"]),
+            ("post_mol_readout_patching", cc["post_mol_readout_patching"]),
+        ]:
+            print(f"  [{grp}]:")
+            for L, r in dmap.items():
+                print(f"    L={L:2s}: flip={r['pair_flip_acc']*100:5.1f}% dir={r['directional_acc']*100:5.1f}% dm={r['mean_margin_shift']:+5.2f} AUROC={r['target_auroc']:.3f}")
+        bb = rc["block_b_bridge_and_budget_controls"]
+        ba = bb["bridge_ablation_qwen3_to_llama31_3d"]
+        print("  [Bridge Ablation: Qwen3@L8 -> Llama-3.1@L4, 3D]:")
+        for b, bd in ba.items():
+            parts = []
+            for k in ("molgraft_svd_ridge", "full_rank_ridge", "orthogonal_procrustes"):
+                r = bd[k]
+                parts.append(f"{k}: flip={r['pair_flip_acc']*100:.1f}% dm={r['mean_margin_shift']:+.2f} R2={r['val_r2']:.3f}")
+            print(f"    N={b:4s}: " + " | ".join(parts))
+        dt = bb["direct_target_5k_upper_bound_llama31_3d"]
+        print(f"  [Direct Target 5k Projector (Llama-3.1@L4, 3D)]: flip={dt['pair_flip_acc']*100:.1f}% ctrl={dt['control_acc']*100:.1f}% dir={dt['directional_acc']*100:.1f}% dm={dt['mean_margin_shift']:+.2f} AUROC={dt['target_auroc']:.3f} ({dt['train_seconds']:.1f}s)")
+
+    print("\n================ 6. DEDICATED 6-DEPTH DOWNSTREAM SWEEP (FROZEN QWEN3 + 3D) ================")
+    ds_path = ROOT / "results/phase3/qwen3_8b_unimol_3d/phase3_depth_sweep_results.json"
+    if ds_path.exists():
+        ds = load("results/phase3/qwen3_8b_unimol_3d/phase3_depth_sweep_results.json")
+        for L in ("0", "4", "8", "12", "18", "27"):
+            bace = [r["test_metrics"]["auroc"] for r in ds["tasks"]["bace"][L]["runs"]]
+            bbbp = [r["test_metrics"]["auroc"] for r in ds["tasks"]["bbbp"][L]["runs"]]
+            pair = [(a + b) / 2.0 for a, b in zip(bace, bbbp)]
+            print(f"  L={L:2s}: BACE={fmt_ms(bace, 100.0, 1)} | BBBP={fmt_ms(bbbp, 100.0, 1)} | 2-Task Mean={fmt_ms(pair, 100.0, 1)}")
 
 
 if __name__ == "__main__":

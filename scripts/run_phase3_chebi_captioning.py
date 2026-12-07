@@ -92,7 +92,7 @@ def score_graph_verifiable_facts(smiles_list: List[str], captions: List[str]) ->
     }
 
 
-def compute_nlg_metrics(refs: List[str], hyps: List[str]) -> Dict[str, float]:
+def compute_nlg_metrics(refs: List[str], hyps: List[str]) -> Dict[str, Optional[float]]:
     smooth = SmoothingFunction().method1
     ref_toks = [[r.lower().split()] for r in refs]
     hyp_toks = [h.lower().split() for h in hyps]
@@ -107,8 +107,8 @@ def compute_nlg_metrics(refs: List[str], hyps: List[str]) -> Dict[str, float]:
         r2.append(sc["rouge2"].fmeasure)
         rl.append(sc["rougeL"].fmeasure)
 
-    # Try METEOR (gracefully fallback if wordnet corpus unavailable offline)
-    meteor_val = float("nan")
+    # Try METEOR (gracefully fallback to None if wordnet corpus unavailable offline)
+    meteor_val: Optional[float] = None
     try:
         m_scores = [meteor_score([r.lower().split()], h.lower().split()) for r, h in zip(refs, hyps)]
         meteor_val = float(np.mean(m_scores))
@@ -384,7 +384,7 @@ def main():
             flush=True,
         )
         with open(out_file, "w") as f:
-            json.dump(results, f, indent=2)
+            json.dump(results, f, indent=2, allow_nan=False)
 
     print(f"\nPHASE3B_CHEBI_COMPLETE -> {out_file}", flush=True)
 

@@ -65,7 +65,7 @@ MNET_PROMPTS = {
     "qm9_gap_ev": "Task: HOMO-LUMO Energy Gap (QM9). Predict the HOMO-LUMO gap in eV as a single decimal number (e.g., 6.85).\nPredicted value:",
 }
 
-_STRICT_NUM_RE = re.compile(r"^\s*([-+]?(?:\d+\.?\d*|\.\d+))(?:\s|$|[.,;])")
+_STRICT_NUM_RE = re.compile(r"^\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)(?:\s|$|[,;])")
 
 
 def parse_strict_numeric(text: str, hit_token_cap: bool) -> Optional[float]:
