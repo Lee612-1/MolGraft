@@ -23,6 +23,7 @@ paper/*.synctex.gz
 
 # Large local caches, checkpoints, data, and legacy archive
 legacy_v1/
+arxiv_submission/
 models/
 data/
 checkpoints/
