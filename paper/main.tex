@@ -36,7 +36,7 @@ General-domain large language models (LLMs) usually read molecules as 1D SMILES 
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.91\textwidth]{figures/fig1_overview.pdf}
+    \includegraphics[width=0.96\textwidth]{figures/fig1_overview.pdf}
     \caption{\textbf{Overview of our mechanistic discovery and \textsc{MolGraft}.} \textbf{(1)~Locate the window:} Minimal-edit patching finds an early-mid \emph{injection window} (test peaks $0$--$23\%$ depth; inset is a schematic illustration) and selects each model's target layer $L^*$ on validation edits, while molecule-span steering drops to $0\%$ by $50$--$68\%$ depth. \textbf{(2)~Transfer the projector:} \textsc{MolGraft} injects per-atom 2D/3D features at $L^*$ into placeholders and bridges them across frozen LLM families without target backpropagation. \textbf{(3)~Fuse with SMILES:} Zero-gated cross-attention at $L^*$ beats matched Layer~0 and guarantees $0.0\%$ inactive drift via frozen bypass.}
     \label{fig:overview}
 \end{figure*}
@@ -112,7 +112,7 @@ Across six LLM pairs and $600$ held-out geometry molecules (Table~\ref{tab:phase
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.92\textwidth]{figures/fig1_reading_window_dissociation.pdf}
+    \includegraphics[width=0.96\textwidth]{figures/fig1_reading_window_dissociation.pdf}
     \caption{\textbf{Mechanistic Analysis of Molecular Injection.} \textbf{(a)}~Across four LLMs from three families ($n{=}376$ edits), per-atom pair-flip accuracy peaks in early-mid layers ($0$--$23\%$) and drops to $0.0\%$ by $50$--$68\%$, while untrained $K{=}8$ pooled slots fail on \textsc{Qwen3} ($\le 2.7\%$). \textbf{(b)}~Cross-token routing on \textsc{Qwen3-8B}: molecule-span injection falls from $38.6\%$ at $L{=}12$ ($33\%$) to $0.0\%$ at $L{=}18$ ($50\%$), while real-SMILES ablation ($0.0\%{\to}46.8\%$) and post-molecule suffix patching ($0.0\%{\to}46.0\%$) rise sharply in an X-shaped crossover. \textbf{(c)}~500-anchor cross-model transfer recovers bonded groups (amide, carboxyl) above Layer~0 and element-shuffled nulls.}
     \label{fig:reading}
 \end{figure*}
@@ -203,7 +203,7 @@ We evaluate \textsc{MolGraft} in two regimes: (1)~\emph{Zero-SMILES Replacement 
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.90\textwidth]{figures/fig2_cross_family_transfer.pdf}
+    \includegraphics[width=0.96\textwidth]{figures/fig2_cross_family_transfer.pdf}
     \caption{\textbf{Pair-Flip Accuracy After Zero-Backprop Cross-Model Transfer ($n{=}376$).} Porting each encoder's frozen \textsc{Qwen3-8B} ($L{=}8$) projector to three frozen targets across anchor budgets $N{\in}\{50,200,500,1000\}$ (top: 2D; bottom: 3D; global shuffled null $\approx 0.1\%$ omitted). \textsc{MolGraft} (\texttt{Align}) beats all five controls in $24/24$ cells ($16/16$ cross-family) and beats a full 5,000-molecule target projector (\texttt{Direct Target 5k}, $28.2\%$) on \textsc{Llama-3.1}+3D even at $N{=}50$ ($33.0\%$).}
     \label{fig:transfer}
 \end{figure*}
@@ -225,7 +225,7 @@ Finally, holding \textsc{Uni-Mol} weights fixed and perturbing only coordinates 
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.84\textwidth]{figures/fig3_downstream_pareto.pdf}
+    \includegraphics[width=0.93\textwidth]{figures/fig3_downstream_pareto.pdf}
     \caption{\textbf{Injection Depth, Regression Error, and 3-Seed NLP Retention.} \textbf{(a)}~6-depth sweep on frozen \textsc{Qwen3}+3D (3 seeds): validation-selected $L^*{=}8$ leads \textsc{BACE} ($84.3\%$) and the two-task mean ($87.1\%$) with the smallest two-task SD, while \textsc{BBBP} peaks at $L{=}27$ ($90.5\%$). \textbf{(b)}~\textsc{Qwen3}+3D regression RMSE ($\downarrow$): \textsc{MolGraft-LoRA} leads \textsc{Layer-0+LoRA} and \textsc{SMILES-LoRA} on all three means. \textbf{(c)}~3-seed mean \textsc{ARC}/\textsc{MMLU} change (pp) after \textsc{BACE} tuning vs.\ \textsc{BACE} AUROC.}
     \label{fig:downstream}
 \end{figure*}
@@ -317,7 +317,7 @@ On \textsc{ChEBI-20} (Table~\ref{tab:chebi}), \textsc{MolGraft-Frozen} lifts BLE
 \section{Conclusion}
 \label{sec:conclusion}
 
-Across four LLMs from three families, causal patching locates an early-mid molecular injection window ($0$--$23\%$ peaks; $95$--$100\%$ margin drop by $50$--$68\%$), explained on \textsc{Qwen3-8B} by a cross-token routing transition from the molecule span into suffix tokens between $33\%$ and $50\%$ depth. Guided by this mechanism, \textsc{MolGraft} injects per-atom 2D/3D features at validation-selected $L^*$: matching native SMILES hidden-state reinjection on pair-flip accuracy for frozen \textsc{Qwen3-8B} in 3D, transferring across LLM families without target backprop ($24/24$ wins; beating centered orthogonal Procrustes and a $5{,}000$-molecule target projector on \textsc{Llama-3.1}), and beating capacity-matched Layer~0 in $14/15$ frozen ($0.0$ pp inactive drift) and $14/15$ LoRA settings while peaking at $L^*{=}8$ in a 6-depth downstream sweep without per-task depth search. More broadly, our work offers a general, reusable recipe for non-destructive multimodal interfaces: locate each backbone's causal window via lightweight edit diagnostics, keep fine-grained tokens, bridge frozen families in closed form, and zero-gate downstream cross-attention.
+Across four LLMs from three families, causal patching locates an early-mid molecular injection window ($0$--$23\%$ peaks; $95$--$100\%$ margin drop by $50$--$68\%$), explained on \textsc{Qwen3-8B} by a cross-token routing transition into suffix tokens at $33$--$50\%$ depth. Guided by this finding, \textsc{MolGraft} injects per-atom 2D/3D features at validation-selected $L^*$: matching native SMILES reinjection on frozen \textsc{Qwen3-8B} in 3D, transferring across families without target backprop ($24/24$ wins), and beating matched Layer~0 in $14/15$ frozen ($0.0$ pp inactive drift) and $14/15$ LoRA settings. More broadly, locating a model's causal injection window provides a non-destructive principle for integrating structured modalities into frozen LLMs.
 
 \section*{Limitations}
 (1)~\textbf{Layer-0 adapter and pooling scope:} Our Layer-0 controls match \textsc{MolGraft}'s exact \texttt{Align} projector and cross-attention capacity at $L{=}0$ to isolate depth placement; comparing against full learned Layer-0 Q-Formers (\textsc{MolCA}/\textsc{BLIP-2}) or hierarchical graph tokenizers (\textsc{HIGHT}/\textsc{LLaMo}), and testing learned pooled resamplers at $L^*$, remain important future work.
