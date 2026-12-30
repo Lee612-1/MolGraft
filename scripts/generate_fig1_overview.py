@@ -291,7 +291,7 @@ def make_fig1():
     ax.text(13.23, 1.38, "ARC / MMLU (bypassed)", ha="center", va="center", fontsize=7.9, color=INK_SEC, zorder=4)
 
     draw_shield_check(ax, 12.66, 0.68, size=0.29, zorder=5)
-    ax.text(13.54, 0.68, "0.0% drift\n(frozen)", ha="center", va="center", fontsize=10.0, fontweight="bold", color="#1D6F56", linespacing=1.06)
+    ax.text(13.54, 0.68, "0.0 pp drift\n(frozen)", ha="center", va="center", fontsize=10.0, fontweight="bold", color="#1D6F56", linespacing=1.06)
 
     out_pdf = FIG_DIR / "fig1_overview.pdf"
     fig.savefig(out_pdf, bbox_inches="tight", pad_inches=0.04, dpi=300)

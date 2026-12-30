@@ -90,13 +90,18 @@ def make_fig2():
 
     ax.set_xlabel("Relative transformer depth (%)")
     ax.set_ylabel("Pair-flip accuracy (%)")
-    ax.set_xlim(-3, 74)
-    ax.set_ylim(-2.5, 67)
+    ax.set_xlim(-3, 72)
+    ax.set_ylim(-3.0, 79.0)
     ax.set_xticks([0, 20, 40, 60])
     ax.set_yticks([0, 20, 40, 60])
     ax.grid(True, linestyle="--", alpha=0.28)
     ax.set_title("(a) Early-mid injection window (4 LLMs)", pad=7)
-    ax.legend(loc="upper right", fontsize=7.9, frameon=True, framealpha=0.95, edgecolor="#CCCCCC", handlelength=1.4, handletextpad=0.4, labelspacing=0.22, borderpad=0.32)
+    ax.legend(
+        loc="upper center", ncol=2, fontsize=7.6,
+        frameon=True, framealpha=0.96, edgecolor="#CCCCCC",
+        handlelength=1.35, handletextpad=0.35, columnspacing=0.65,
+        labelspacing=0.24, borderpad=0.30,
+    )
 
     # ---------------- Panel (b): X-Shaped Cross-Token Routing Transition ----------------
     ax = axes[1]
@@ -117,16 +122,21 @@ def make_fig2():
     ax.plot(x6, y_abl, color=C_ORANGE, marker="s", markersize=5.2, linewidth=2.1, linestyle="--", label="Real-SMILES ablation", zorder=4)
     ax.plot(x4, y_post, color=C_GREEN, marker="^", markersize=5.6, linewidth=1.95, linestyle="-.", label="Suffix patching", zorder=5)
 
-    ax.text(41.7, 63.2, "Routing transition", ha="center", va="top", fontsize=9.4, color="#8C4500")
+    ax.text(41.7, 50.8, "Routing\ntransition", ha="center", va="top", fontsize=8.8, color="#8C4500", linespacing=1.02)
     ax.set_xlabel("Relative transformer depth (%)")
     ax.set_ylabel("Pair-flip accuracy (%) on Qwen3-8B")
     ax.set_xlim(-3, 72)
-    ax.set_ylim(-2.5, 65)
+    ax.set_ylim(-3.0, 79.0)
     ax.set_xticks([0, 20, 40, 60])
     ax.set_yticks([0, 20, 40, 60])
     ax.grid(True, linestyle="--", alpha=0.28)
     ax.set_title("(b) Cross-token routing transition", pad=7)
-    ax.legend(loc="center left", bbox_to_anchor=(0.01, 0.42), fontsize=8.4, frameon=True, framealpha=0.95, edgecolor="#CCCCCC", handlelength=1.5, labelspacing=0.26)
+    ax.legend(
+        loc="upper center", ncol=2, fontsize=7.6,
+        frameon=True, framealpha=0.96, edgecolor="#CCCCCC",
+        handlelength=1.35, handletextpad=0.35, columnspacing=0.65,
+        labelspacing=0.24, borderpad=0.30,
+    )
 
     # ---------------- Panel (c): Cross-Model Bonded Functional Groups vs Element Null ----------------
     ax = axes[2]
