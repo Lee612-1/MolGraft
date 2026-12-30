@@ -24,12 +24,12 @@ plt.rcParams.update({
     "axes.labelcolor": "#111111",
     "xtick.color": "#111111",
     "ytick.color": "#111111",
-    "font.size": 10.2,
-    "axes.titlesize": 11.2,
-    "axes.labelsize": 10.2,
-    "xtick.labelsize": 9.4,
-    "ytick.labelsize": 9.4,
-    "legend.fontsize": 8.4,
+    "font.size": 11.2,
+    "axes.titlesize": 12.2,
+    "axes.labelsize": 11.2,
+    "xtick.labelsize": 10.2,
+    "ytick.labelsize": 10.2,
+    "legend.fontsize": 9.0,
     "axes.spines.top": False,
     "axes.spines.right": False,
     "axes.linewidth": 0.9,
@@ -53,8 +53,8 @@ def make_fig2():
     with open(ROOT / "results/phase2/reviewer_controls_results.json") as f:
         rc = json.load(f)
 
-    fig, axes = plt.subplots(1, 3, figsize=(13.8, 3.85), gridspec_kw={"width_ratios": [1.16, 1.16, 1.14]})
-    plt.subplots_adjust(wspace=0.28, left=0.052, right=0.988, top=0.86, bottom=0.18)
+    fig, axes = plt.subplots(1, 3, figsize=(11.4, 3.45), gridspec_kw={"width_ratios": [1.14, 1.14, 1.18]})
+    plt.subplots_adjust(wspace=0.30, left=0.062, right=0.988, top=0.86, bottom=0.19)
 
     # ---------------- Panel (a): 4-LLM Injection Window ----------------
     ax = axes[0]
@@ -90,13 +90,13 @@ def make_fig2():
 
     ax.set_xlabel("Relative transformer depth (%)")
     ax.set_ylabel("Pair-flip accuracy (%)")
-    ax.set_xlim(-3, 72)
-    ax.set_ylim(-2.5, 62)
+    ax.set_xlim(-3, 74)
+    ax.set_ylim(-2.5, 67)
     ax.set_xticks([0, 20, 40, 60])
     ax.set_yticks([0, 20, 40, 60])
     ax.grid(True, linestyle="--", alpha=0.28)
     ax.set_title("(a) Early-mid injection window (4 LLMs)", pad=7)
-    ax.legend(loc="upper right", fontsize=8.0, frameon=True, framealpha=0.95, edgecolor="#CCCCCC")
+    ax.legend(loc="upper right", fontsize=7.9, frameon=True, framealpha=0.95, edgecolor="#CCCCCC", handlelength=1.4, handletextpad=0.4, labelspacing=0.22, borderpad=0.32)
 
     # ---------------- Panel (b): X-Shaped Cross-Token Routing Transition ----------------
     ax = axes[1]
@@ -117,16 +117,16 @@ def make_fig2():
     ax.plot(x6, y_abl, color=C_ORANGE, marker="s", markersize=5.2, linewidth=2.1, linestyle="--", label="Real-SMILES ablation", zorder=4)
     ax.plot(x4, y_post, color=C_GREEN, marker="^", markersize=5.6, linewidth=1.95, linestyle="-.", label="Suffix patching", zorder=5)
 
-    ax.text(41.7, 59.8, "Routing transition", ha="center", va="top", fontsize=8.8, color="#8C4500")
+    ax.text(41.7, 63.2, "Routing transition", ha="center", va="top", fontsize=9.4, color="#8C4500")
     ax.set_xlabel("Relative transformer depth (%)")
     ax.set_ylabel("Pair-flip accuracy (%) on Qwen3-8B")
     ax.set_xlim(-3, 72)
-    ax.set_ylim(-2.5, 62)
+    ax.set_ylim(-2.5, 65)
     ax.set_xticks([0, 20, 40, 60])
     ax.set_yticks([0, 20, 40, 60])
     ax.grid(True, linestyle="--", alpha=0.28)
     ax.set_title("(b) Cross-token routing transition", pad=7)
-    ax.legend(loc="center left", bbox_to_anchor=(0.01, 0.42), fontsize=8.0, frameon=True, framealpha=0.95, edgecolor="#CCCCCC")
+    ax.legend(loc="center left", bbox_to_anchor=(0.01, 0.42), fontsize=8.4, frameon=True, framealpha=0.95, edgecolor="#CCCCCC", handlelength=1.5, labelspacing=0.26)
 
     # ---------------- Panel (c): Cross-Model Bonded Functional Groups vs Element Null ----------------
     ax = axes[2]
@@ -169,12 +169,12 @@ def make_fig2():
     ax.bar(x, [c[2] for c in cats], width=w, color=C_BLUE, edgecolor="#111111", linewidth=0.45, label="Window transfer ($L^*$)")
     ax.bar(x + w, [c[3] for c in cats], width=w, color="#C8C8C8", hatch="///", edgecolor="#111111", linewidth=0.45, label="Element-stratified null")
     ax.set_xticks(x)
-    ax.set_xticklabels([c[0] for c in cats], fontsize=8.4)
+    ax.set_xticklabels([c[0] for c in cats], fontsize=8.8)
     ax.set_ylabel("Pair-flip acc. (%) at $N{=}500$")
-    ax.set_ylim(0, 118)
+    ax.set_ylim(0, 120)
     ax.set_yticks([0, 20, 40, 60, 80, 100])
     ax.grid(True, axis="y", linestyle="--", alpha=0.28)
-    ax.legend(loc="upper right", fontsize=8.0, frameon=True, framealpha=0.95, edgecolor="#CCCCCC")
+    ax.legend(loc="upper right", fontsize=8.6, frameon=True, framealpha=0.95, edgecolor="#CCCCCC", handlelength=1.5, labelspacing=0.30)
     ax.set_title("(c) Cross-model bonded groups vs. null", pad=7)
 
     out_pdf = FIG_DIR / "fig1_reading_window_dissociation.pdf"
@@ -193,8 +193,8 @@ def make_fig3():
     with open(ROOT / "results/phase2/reviewer_controls_results.json") as f:
         rc = json.load(f)
 
-    fig, axes = plt.subplots(2, 3, figsize=(13.4, 5.75), sharex=True)
-    plt.subplots_adjust(wspace=0.20, hspace=0.22, left=0.065, right=0.988, top=0.84, bottom=0.11)
+    fig, axes = plt.subplots(2, 3, figsize=(11.4, 4.55), sharex=True)
+    plt.subplots_adjust(wspace=0.20, hspace=0.16, left=0.075, right=0.988, top=0.802, bottom=0.12)
 
     rows = [
         ("2D MoleculeSTM", p2_2d),
@@ -235,21 +235,21 @@ def make_fig3():
                 ax.axhline(direct_5k_llama, color=C_GREEN, linestyle="-.", linewidth=1.55, alpha=0.95)
                 ax.annotate(
                     f"Direct target 5k ({direct_5k_llama:.1f}%)",
-                    xy=(2.25, direct_5k_llama), xytext=(2.98, 20.5),
-                    ha="right", va="center", fontsize=8.6, color="#0E624D",
+                    xy=(1.55, direct_5k_llama), xytext=(1.65, 20.8),
+                    ha="center", va="center", fontsize=9.2, color="#0E624D",
                     arrowprops=dict(arrowstyle="->", color="#0E624D", lw=1.0),
-                    bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="none", alpha=0.88),
+                    bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.90),
                 )
 
-            y_lbl = max(y_mg[0], y_kl[0]) + 2.8
+            y_lbl = max(y_mg[0], y_kl[0]) + 3.0
             ax.annotate(
                 f"{y_mg[0]:.1f}%",
                 xy=(0, y_mg[0]), xytext=(0.06, y_lbl),
-                fontsize=9.2, fontweight="bold", color=C_BLUE,
+                fontsize=10.2, fontweight="bold", color=C_BLUE,
             )
 
             ax.set_xticks(x)
-            ax.set_xticklabels([f"$N$={b}" for b in budgets], fontsize=9.6)
+            ax.set_xticklabels([f"$N$={b}" for b in budgets], fontsize=10.2)
             if ci == 1:
                 ax.set_ylim(-2.5, 58)
                 ax.set_yticks([0, 20, 40, 60])
@@ -258,14 +258,14 @@ def make_fig3():
                 ax.set_yticks([0, 20, 40])
             ax.grid(True, linestyle="--", alpha=0.28)
             if ri == 0:
-                ax.set_title(ttitle, fontsize=11.4, pad=7)
+                ax.set_title(ttitle, fontsize=12.2, pad=7)
             if ci == 0:
-                ax.set_ylabel(f"{enc_label}\nPair-flip acc. (%)", fontsize=10.2)
+                ax.set_ylabel(f"{enc_label}\nPair-flip acc. (%)", fontsize=11.0)
             if ri == 1:
-                ax.set_xlabel("Anchor fit budget ($N$)", fontsize=10.2)
+                ax.set_xlabel("Anchor fit budget ($N$)", fontsize=11.0)
 
     handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.995), ncol=4, fontsize=9.2, frameon=True, framealpha=0.95, edgecolor="#CCCCCC")
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.995), ncol=4, fontsize=9.6, frameon=True, framealpha=0.95, edgecolor="#CCCCCC", columnspacing=1.1, handletextpad=0.5)
     out_pdf = FIG_DIR / "fig2_cross_family_transfer.pdf"
     fig.savefig(out_pdf, bbox_inches="tight", pad_inches=0.04, dpi=300)
     plt.close(fig)

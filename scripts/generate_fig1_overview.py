@@ -97,7 +97,7 @@ def draw_shield_check(ax, cx, cy, size=0.31, zorder=6):
 
 
 def make_fig1():
-    fig, ax = plt.subplots(figsize=(14.4, 5.25))
+    fig, ax = plt.subplots(figsize=(12.2, 4.52))
     ax.set_xlim(0, 14.4)
     ax.set_ylim(0, 5.25)
     ax.axis("off")
@@ -128,13 +128,13 @@ def make_fig1():
     arrow(ax, 4.30, 2.60, 4.52, 2.60, color=INK, lw=1.5, ms=10)
     arrow(ax, 10.76, 2.60, 10.98, 2.60, color=INK, lw=1.5, ms=10)
 
-    # Panel Titles (Times New Roman, clean hierarchy)
+    # Panel Titles (Times New Roman, clean hierarchy — comfortably inside panel borders)
     ax.text(2.21, 4.74, "1. Discovery: Early Injection Window", ha="center", va="center",
-            fontsize=12.4, fontweight="bold", color=INK)
+            fontsize=10.8, fontweight="bold", color=INK)
     ax.text(7.64, 4.74, "2. MolGraft: Frozen Replacement & Cross-Family Bridge", ha="center", va="center",
-            fontsize=12.4, fontweight="bold", color=INK)
+            fontsize=10.8, fontweight="bold", color=INK)
     ax.text(12.63, 4.70, "3. Non-Destructive\nDownstream Graft", ha="center", va="center",
-            fontsize=12.0, fontweight="bold", color=INK, linespacing=1.10)
+            fontsize=10.8, fontweight="bold", color=INK, linespacing=1.08)
 
     # ==================================================================
     # PANEL 1: Early Injection Window & Geometry-Causality Dissociation
@@ -142,35 +142,35 @@ def make_fig1():
     sx, sw = 0.96, 1.48
     # Layer 0 (mismatch)
     rbox(ax, sx, 0.68, sw, 0.38, C_CORAL_BG, INK, lw=0.95, r=0.06)
-    ax.text(sx + sw / 2, 0.87, "Layer 0", ha="center", va="center", fontsize=10.0, color=INK)
+    ax.text(sx + sw / 2, 0.87, "Layer 0", ha="center", va="center", fontsize=10.5, color=INK)
     ax.add_patch(Circle((sx + sw - 0.03, 0.71), 0.125, fc=C_CORAL, ec=INK, lw=0.75, zorder=6))
-    ax.text(sx + sw - 0.03, 0.705, "×", ha="center", va="center", fontsize=10.0, fontweight="bold", color="white", zorder=7)
-    ax.text(sx + sw / 2, 0.42, "Layer-0 mismatch", ha="center", va="center", fontsize=9.4, color=C_CORAL)
+    ax.text(sx + sw - 0.03, 0.705, "×", ha="center", va="center", fontsize=10.2, fontweight="bold", color="white", zorder=7)
+    ax.text(sx + sw / 2, 0.42, "Layer-0 mismatch", ha="center", va="center", fontsize=9.8, color=C_CORAL)
 
     # Layer 1
     rbox(ax, sx, 1.15, sw, 0.34, C_LAYER, INK, lw=0.85, r=0.06)
-    ax.text(sx + sw / 2, 1.32, "Layer 1", ha="center", va="center", fontsize=9.6, color=INK)
+    ax.text(sx + sw / 2, 1.32, "Layer 1", ha="center", va="center", fontsize=10.2, color=INK)
 
     # Injection Window L* (highlighted)
     rbox(ax, sx - 0.05, 1.56, sw + 0.10, 0.66, C_TEAL_BG, C_TEAL, lw=0.0, r=0.11, alpha=0.50, zorder=2)
     rbox(ax, sx, 1.60, sw, 0.58, C_TEAL_BG, INK, lw=1.35, r=0.08, zorder=3)
     ax.text(sx + sw / 2, 1.89, "Injection\nWindow $L^*$", ha="center", va="center",
-            fontsize=10.2, fontweight="bold", color=INK, linespacing=1.08, zorder=4)
-    ax.text(0.54, 1.89, "Peaks\n0–23%", ha="center", va="center", fontsize=9.2, color=C_TEAL, linespacing=1.08)
+            fontsize=10.6, fontweight="bold", color=INK, linespacing=1.06, zorder=4)
+    ax.text(0.54, 1.89, "Peaks\n0–23%", ha="center", va="center", fontsize=9.6, color=C_TEAL, linespacing=1.06)
 
     # Mid layers
     rbox(ax, sx, 2.28, sw, 0.34, C_LAYER, INK, lw=0.85, r=0.06)
-    ax.text(sx + sw / 2, 2.45, "Mid layers", ha="center", va="center", fontsize=9.6, color=INK)
+    ax.text(sx + sw / 2, 2.45, "Mid layers", ha="center", va="center", fontsize=10.2, color=INK)
 
     # Late drop zone (0% by 50-68%)
     rbox(ax, sx, 2.71, sw, 0.96, "white", INK, lw=0.85, r=0.06, ls="--")
     ax.text(sx + sw / 2, 3.19, "Mid-late drop:\n0% pair-flip", ha="center", va="center",
-            fontsize=9.4, color=INK_SEC, linespacing=1.15)
-    ax.text(0.54, 3.24, "0% by\n50–68%", ha="center", va="center", fontsize=9.0, color=INK_SEC, linespacing=1.08)
+            fontsize=9.8, color=INK_SEC, linespacing=1.12)
+    ax.text(0.54, 3.24, "0% by\n50–68%", ha="center", va="center", fontsize=9.5, color=INK_SEC, linespacing=1.06)
 
     # Top layer L
     rbox(ax, sx, 3.77, sw, 0.36, C_LAYER, INK, lw=0.85, r=0.06)
-    ax.text(sx + sw / 2, 3.95, "Layer $L$", ha="center", va="center", fontsize=9.8, color=INK)
+    ax.text(sx + sw / 2, 3.95, "Layer $L$", ha="center", va="center", fontsize=10.2, color=INK)
 
     # Mini conceptual inset chart (right half of Panel 1)
     cx0, cy0, cw, ch = 2.76, 2.42, 1.32, 1.44
@@ -183,20 +183,20 @@ def make_fig1():
     y_flip = np.where(xs >= 0.56, 0.015, y_flip)
     ax.plot(cx0 + xs * cw, cy0 + y_flip * ch, color=C_TEAL, lw=2.2, zorder=6)
     ax.fill_between(cx0 + xs * cw, cy0, cy0 + y_flip * ch, color=C_TEAL, alpha=0.14, zorder=4)
-    ax.text(cx0 + cw * 0.50, cy0 + ch + 0.16, "Pair-flip acc.", ha="center", va="center", fontsize=9.5, color=C_TEAL)
-    ax.text(cx0 + cw * 0.80, cy0 + ch * 0.69, "CKA", ha="center", va="center", fontsize=9.2, color=C_AMBER)
-    ax.text(cx0 - 0.07, cy0 + 0.02, "0", ha="right", va="center", fontsize=8.8, color=INK)
-    ax.text(cx0 + 0.04, cy0 - 0.17, "L0", ha="center", va="center", fontsize=8.8, color=INK)
-    ax.text(cx0 + cw * 0.27, cy0 - 0.17, "$L^*$", ha="center", va="center", fontsize=9.6, fontweight="bold", color=C_TEAL)
-    ax.text(cx0 + cw * 0.96, cy0 - 0.17, "$L$", ha="center", va="center", fontsize=9.0, color=INK)
+    ax.text(cx0 + cw * 0.50, cy0 + ch + 0.16, "Pair-flip acc.", ha="center", va="center", fontsize=10.0, color=C_TEAL)
+    ax.text(cx0 + cw * 0.80, cy0 + ch * 0.69, "CKA", ha="center", va="center", fontsize=9.8, color=C_AMBER)
+    ax.text(cx0 - 0.07, cy0 + 0.02, "0", ha="right", va="center", fontsize=9.4, color=INK)
+    ax.text(cx0 + 0.04, cy0 - 0.18, "L0", ha="center", va="center", fontsize=9.4, color=INK)
+    ax.text(cx0 + cw * 0.27, cy0 - 0.18, "$L^*$", ha="center", va="center", fontsize=10.2, fontweight="bold", color=C_TEAL)
+    ax.text(cx0 + cw * 0.96, cy0 - 0.18, "$L$", ha="center", va="center", fontsize=9.6, color=INK)
 
     # Bottom mini callout box in Panel 1 right side: Granularity
-    rbox(ax, 2.64, 0.68, 1.50, 1.28, "white", INK, lw=0.85, r=0.08)
-    ax.text(3.39, 1.76, "Granularity", ha="center", va="center", fontsize=9.6, fontweight="bold", color=INK)
-    ax.barh([1.34], [1.02], left=2.76, height=0.17, color=C_TEAL, edgecolor=INK, lw=0.5, zorder=5)
-    ax.text(2.76, 1.53, "Per-atom (46%)", ha="left", va="center", fontsize=8.5, color=INK)
-    ax.barh([0.88], [0.09], left=2.76, height=0.17, color=C_CORAL, edgecolor=INK, lw=0.5, zorder=5)
-    ax.text(2.76, 1.07, "Pooled ($\\leq\\!2.7\\%$)", ha="left", va="center", fontsize=8.5, color=C_CORAL)
+    rbox(ax, 2.62, 0.68, 1.54, 1.28, "white", INK, lw=0.85, r=0.08)
+    ax.text(3.39, 1.76, "Granularity", ha="center", va="center", fontsize=10.0, fontweight="bold", color=INK)
+    ax.barh([1.34], [1.02], left=2.74, height=0.17, color=C_TEAL, edgecolor=INK, lw=0.5, zorder=5)
+    ax.text(2.74, 1.53, "Per-atom (46%)", ha="left", va="center", fontsize=9.1, color=INK)
+    ax.barh([0.88], [0.09], left=2.74, height=0.17, color=C_CORAL, edgecolor=INK, lw=0.5, zorder=5)
+    ax.text(2.74, 1.07, "Pooled ($\\leq\\!2.7\\%$)", ha="left", va="center", fontsize=9.1, color=C_CORAL)
 
     # ==================================================================
     # PANEL 2: MolGraft Frozen Replacement & Cross-Family Bridge
@@ -204,94 +204,94 @@ def make_fig1():
     draw_molecule(ax, 5.25, 3.74, scale=0.37)
     arrow(ax, 5.36, 3.22, 5.36, 2.91, color=INK, lw=1.3, ms=9)
 
-    rbox(ax, 4.68, 2.26, 1.36, 0.64, C_BLUE_BG, INK, lw=0.95, r=0.08)
-    ax.text(5.36, 2.58, "Frozen 2D/3D\nEncoder", ha="center", va="center", fontsize=9.6, color=INK, linespacing=1.10)
-    draw_snowflake(ax, 6.02, 2.86, size=0.125)
+    rbox(ax, 4.66, 2.26, 1.40, 0.64, C_BLUE_BG, INK, lw=0.95, r=0.08)
+    ax.text(5.36, 2.58, "Frozen 2D/3D\nEncoder", ha="center", va="center", fontsize=10.0, color=INK, linespacing=1.08)
+    draw_snowflake(ax, 6.04, 2.86, size=0.125)
 
     arrow(ax, 5.36, 2.25, 5.36, 1.98, color=INK, lw=1.25, ms=8.5)
     chip_cols = [C_TEAL, C_CORAL, C_BLUE, "#E0A82E"]
     for i, cc in enumerate(chip_cols):
         rbox(ax, 4.80 + i * 0.29, 1.78, 0.23, 0.16, cc, INK, lw=0.65, r=0.03, zorder=5)
-    ax.text(5.36, 1.56, "Per-atom vectors", ha="center", va="center", fontsize=9.1, color=INK)
+    ax.text(5.36, 1.56, "Per-atom vectors", ha="center", va="center", fontsize=9.5, color=INK)
 
     arrow(ax, 5.36, 1.43, 5.36, 1.20, color=INK, lw=1.25, ms=8.5)
-    rbox(ax, 4.68, 0.62, 1.36, 0.56, C_AMBER_BG, INK, lw=0.95, r=0.08)
-    ax.text(5.36, 0.90, "Atom\nProjector $P_A$", ha="center", va="center", fontsize=9.6, color=INK, linespacing=1.08)
+    rbox(ax, 4.66, 0.62, 1.40, 0.56, C_AMBER_BG, INK, lw=0.95, r=0.08)
+    ax.text(5.36, 0.90, "Atom\nProjector $P_A$", ha="center", va="center", fontsize=10.0, color=INK, linespacing=1.06)
 
     # Middle column of Panel 2: Frozen Source LLM (Qwen3-8B)
     qx, qw = 6.56, 1.58
     rbox(ax, qx - 0.10, 1.18, qw + 0.20, 2.54, "#EDF1F6", INK, lw=0.85, r=0.10, zorder=2)
-    ax.text(qx + qw / 2, 4.02, "Frozen Source LLM\n(Qwen3-8B)", ha="center", va="center",
-            fontsize=9.8, color=INK, linespacing=1.10)
+    ax.text(qx + qw / 2, 4.04, "Frozen Source LLM\n(Qwen3-8B)", ha="center", va="center",
+            fontsize=10.2, color=INK, linespacing=1.08)
     draw_snowflake(ax, qx + qw + 0.08, 3.66, size=0.135)
 
     rbox(ax, qx, 3.26, qw, 0.36, C_LAYER, INK, lw=0.85, r=0.06, zorder=3)
-    ax.text(qx + qw / 2, 3.44, "Upper layers", ha="center", va="center", fontsize=9.4, color=INK, zorder=4)
+    ax.text(qx + qw / 2, 3.44, "Upper layers", ha="center", va="center", fontsize=9.8, color=INK, zorder=4)
     rbox(ax, qx, 2.79, qw, 0.37, "white", INK, lw=0.75, r=0.06, zorder=3)
     ax.text(qx + qw / 2, 2.97, "···", ha="center", va="center", fontsize=12, color=INK_SEC, zorder=4)
 
     rbox(ax, qx, 2.06, qw, 0.62, C_TEAL_BG, INK, lw=1.35, r=0.08, zorder=3)
-    ax.text(qx + qw / 2, 2.37, "Window $L^*$", ha="center", va="center", fontsize=10.4, fontweight="bold", color=INK, zorder=4)
+    ax.text(qx + qw / 2, 2.37, "Window $L^*$", ha="center", va="center", fontsize=10.8, fontweight="bold", color=INK, zorder=4)
 
     rbox(ax, qx, 1.28, qw, 0.68, "white", INK, lw=0.75, r=0.06, zorder=3)
-    ax.text(qx + qw / 2, 1.62, "Early layers\n(0 to $L^*\\!-\\!1$)", ha="center", va="center", fontsize=9.0, color=INK_SEC, linespacing=1.10, zorder=4)
+    ax.text(qx + qw / 2, 1.62, "Early layers\n(0 to $L^*\\!-\\!1$)", ha="center", va="center", fontsize=9.5, color=INK_SEC, linespacing=1.08, zorder=4)
 
     # Neutral placeholders below Source LLM
     for i in range(4):
         rbox(ax, qx + 0.14 + i * 0.35, 0.80, 0.24, 0.22, "#C8D2DE", INK, lw=0.75, r=0.03, zorder=4)
-    ax.text(qx + qw / 2, 0.48, "Neutral placeholders\n(no SMILES)", ha="center", va="center", fontsize=9.0, color=INK, linespacing=1.08)
+    ax.text(qx + qw / 2, 0.48, "Neutral placeholders\n(no SMILES)", ha="center", va="center", fontsize=9.5, color=INK, linespacing=1.06)
 
     # Arrow from Atom Projector P_A into Source L*
-    ax.plot([6.04, 6.28, 6.28], [0.90, 0.90, 2.37], color=INK, lw=1.45, zorder=5)
+    ax.plot([6.06, 6.28, 6.28], [0.90, 0.90, 2.37], color=INK, lw=1.45, zorder=5)
     arrow(ax, 6.26, 2.37, qx - 0.01, 2.37, color=INK, lw=1.45, ms=10, zorder=6)
 
     # Right column of Panel 2: Closed-Form Bridge T_{A->B} -> Frozen Target LLMs
-    tx, tw = 8.96, 1.56
+    tx, tw = 8.94, 1.60
     arrow(ax, qx + qw + 0.02, 2.44, tx + tw * 0.45, 2.78, color=C_CORAL, lw=2.3, rad=-0.46, ms=12, zorder=6)
-    ax.text(9.56, 3.78, "Closed-Form Bridge\n$T_{A\\to B}$ (no target backprop)", ha="center", va="center",
-            fontsize=9.5, fontweight="bold", color=C_CORAL, linespacing=1.12)
-    ax.text(9.56, 3.28, "50–1,000 anchors, 0.6–2.2s", ha="center", va="center", fontsize=8.8, color=INK_SEC)
+    ax.text(9.62, 3.80, "Closed-Form Bridge\n$T_{A\\to B}$ (no target backprop)", ha="center", va="center",
+            fontsize=9.1, fontweight="bold", color=C_CORAL, linespacing=1.10)
+    ax.text(9.62, 3.28, "50–1,000 anchors, 0.6–2.2s", ha="center", va="center", fontsize=8.8, color=INK_SEC)
 
     rbox(ax, tx - 0.08, 0.76, tw + 0.16, 2.04, "#EDF1F6", INK, lw=0.85, r=0.10, zorder=2)
     rbox(ax, tx, 2.12, tw, 0.58, C_BLUE_BG, INK, lw=1.35, r=0.08, zorder=3)
-    ax.text(tx + tw / 2, 2.41, "Target $L^*$", ha="center", va="center", fontsize=10.2, fontweight="bold", color=INK, zorder=4)
+    ax.text(tx + tw / 2, 2.41, "Target $L^*$", ha="center", va="center", fontsize=10.6, fontweight="bold", color=INK, zorder=4)
 
     for idx, tname in enumerate(["Gemma-3-12B", "Llama-3.1-8B", "Qwen2.5-7B"]):
         yy = 1.62 - idx * 0.40
         rbox(ax, tx, yy, tw, 0.34, "white", INK, lw=0.8, r=0.06, zorder=3)
-        ax.text(tx + tw / 2 - 0.08, yy + 0.17, tname, ha="center", va="center", fontsize=9.1, color=INK, zorder=4)
+        ax.text(tx + tw / 2 - 0.09, yy + 0.17, tname, ha="center", va="center", fontsize=9.5, color=INK, zorder=4)
         draw_snowflake(ax, tx + tw - 0.01, yy + 0.17, size=0.105)
 
-    ax.text(tx + tw / 2, 0.48, "Frozen Target LLMs\n(3 families)", ha="center", va="center", fontsize=9.0, color=INK, linespacing=1.08)
+    ax.text(tx + tw / 2, 0.48, "Frozen Target LLMs\n(3 families)", ha="center", va="center", fontsize=9.5, color=INK, linespacing=1.06)
 
     # ==================================================================
     # PANEL 3: Non-Destructive Downstream Graft
     # ==================================================================
-    gx, gy, gw, gh = 11.12, 2.08, 1.16, 0.96
+    gx, gy, gw, gh = 11.10, 2.08, 1.18, 0.96
     rbox(ax, gx, gy, gw, gh, "white", INK, lw=1.15, r=0.09, zorder=3)
-    ax.text(gx + gw / 2, gy + gh - 0.22, "Zero-Gate", ha="center", va="center", fontsize=9.6, fontweight="bold", color=INK, zorder=4)
-    ax.text(gx + gw / 2, gy + 0.36, "Cross-Attn\nat $L^*$", ha="center", va="center", fontsize=9.4, color=C_BLUE, linespacing=1.08, zorder=4)
-    ax.text(gx + gw / 2, gy - 0.32, "$\\alpha = 0$ init\n(exact base)", ha="center", va="center", fontsize=8.8, color=INK_SEC, linespacing=1.10)
+    ax.text(gx + gw / 2, gy + gh - 0.22, "Zero-Gate", ha="center", va="center", fontsize=10.0, fontweight="bold", color=INK, zorder=4)
+    ax.text(gx + gw / 2, gy + 0.36, "Cross-Attn\nat $L^*$", ha="center", va="center", fontsize=9.8, color=C_BLUE, linespacing=1.06, zorder=4)
+    ax.text(gx + gw / 2, gy - 0.34, "$\\alpha = 0$ init\n(exact base)", ha="center", va="center", fontsize=9.2, color=INK_SEC, linespacing=1.08)
 
     # Top branch: Molecular tasks (+Gain)
     ax.plot([gx + gw / 2, gx + gw / 2], [gy + gh, 3.58], color=INK, lw=1.4, zorder=4)
-    arrow(ax, gx + gw / 2, 3.58, 12.26, 3.58, color=INK, lw=1.4, ms=9.5, zorder=5)
-    ax.text(13.20, 4.06, "Molecular Tasks", ha="center", va="center", fontsize=9.8, fontweight="bold", color=INK)
-    rbox(ax, 12.28, 3.26, 1.84, 0.64, C_TEAL_BG, INK, lw=0.95, r=0.08, zorder=3)
-    ax.text(13.20, 3.58, "MoleculeNet / QM9\nChEBI-20", ha="center", va="center", fontsize=9.1, color=INK, linespacing=1.12, zorder=4)
+    arrow(ax, gx + gw / 2, 3.58, 12.28, 3.58, color=INK, lw=1.4, ms=9.5, zorder=5)
+    ax.text(13.22, 4.06, "Molecular Tasks", ha="center", va="center", fontsize=10.1, fontweight="bold", color=INK)
+    rbox(ax, 12.30, 3.26, 1.86, 0.64, C_TEAL_BG, INK, lw=0.95, r=0.08, zorder=3)
+    ax.text(13.23, 3.58, "MoleculeNet / QM9\nChEBI-20", ha="center", va="center", fontsize=9.5, color=INK, linespacing=1.10, zorder=4)
 
     arrow(ax, 12.66, 2.72, 12.66, 3.18, color=C_TEAL, lw=2.6, ms=11, zorder=5)
-    ax.text(13.44, 2.96, "+Gain\nvs. Layer 0", ha="center", va="center", fontsize=9.4, fontweight="bold", color=C_TEAL, linespacing=1.08)
+    ax.text(13.48, 2.96, "+Gain\nvs. Layer 0", ha="center", va="center", fontsize=9.8, fontweight="bold", color=C_TEAL, linespacing=1.06)
 
     # Bottom branch: General NLP (gate bypassed -> 0.0% Drift)
     ax.plot([gx + gw, 12.64, 12.64], [2.42, 2.42, 1.90], color=INK, lw=1.4, zorder=4)
     arrow(ax, 12.64, 2.15, 12.64, 1.86, color=INK, lw=1.4, ms=9.5, zorder=5)
-    rbox(ax, 12.28, 1.20, 1.84, 0.66, C_BLUE_BG, INK, lw=0.95, r=0.08, zorder=3)
-    ax.text(13.20, 1.65, "General NLP", ha="center", va="center", fontsize=9.6, fontweight="bold", color=INK, zorder=4)
-    ax.text(13.20, 1.38, "ARC / MMLU (bypassed)", ha="center", va="center", fontsize=8.3, color=INK_SEC, zorder=4)
+    rbox(ax, 12.30, 1.20, 1.86, 0.66, C_BLUE_BG, INK, lw=0.95, r=0.08, zorder=3)
+    ax.text(13.23, 1.65, "General NLP", ha="center", va="center", fontsize=10.0, fontweight="bold", color=INK, zorder=4)
+    ax.text(13.23, 1.38, "ARC / MMLU (bypassed)", ha="center", va="center", fontsize=7.9, color=INK_SEC, zorder=4)
 
-    draw_shield_check(ax, 12.68, 0.68, size=0.29, zorder=5)
-    ax.text(13.54, 0.68, "0.0% drift\n(frozen)", ha="center", va="center", fontsize=9.6, fontweight="bold", color="#1D6F56", linespacing=1.08)
+    draw_shield_check(ax, 12.66, 0.68, size=0.29, zorder=5)
+    ax.text(13.54, 0.68, "0.0% drift\n(frozen)", ha="center", va="center", fontsize=10.0, fontweight="bold", color="#1D6F56", linespacing=1.06)
 
     out_pdf = FIG_DIR / "fig1_overview.pdf"
     fig.savefig(out_pdf, bbox_inches="tight", pad_inches=0.04, dpi=300)

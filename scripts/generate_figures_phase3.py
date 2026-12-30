@@ -24,12 +24,12 @@ plt.rcParams.update({
     "axes.labelcolor": "#111111",
     "xtick.color": "#111111",
     "ytick.color": "#111111",
-    "font.size": 10.0,
-    "axes.titlesize": 11.0,
-    "axes.labelsize": 10.0,
-    "xtick.labelsize": 9.0,
-    "ytick.labelsize": 9.0,
-    "legend.fontsize": 7.9,
+    "font.size": 10.8,
+    "axes.titlesize": 11.8,
+    "axes.labelsize": 10.8,
+    "xtick.labelsize": 9.8,
+    "ytick.labelsize": 9.8,
+    "legend.fontsize": 8.8,
     "axes.spines.top": False,
     "axes.spines.right": False,
     "axes.linewidth": 0.9,
@@ -57,8 +57,8 @@ def make_fig4():
     l3d = load("results/phase3/llama31_8b_unimol_3d/phase3_moleculenet_results.json")
     dsweep = load("results/phase3/qwen3_8b_unimol_3d/phase3_depth_sweep_results.json")
 
-    fig, axes = plt.subplots(1, 3, figsize=(13.8, 3.92), gridspec_kw={"width_ratios": [1.14, 1.12, 1.16]})
-    plt.subplots_adjust(wspace=0.29, left=0.052, right=0.988, top=0.85, bottom=0.19)
+    fig, axes = plt.subplots(1, 3, figsize=(11.2, 3.62), gridspec_kw={"width_ratios": [1.04, 1.00, 1.44]})
+    plt.subplots_adjust(wspace=0.29, left=0.058, right=0.988, top=0.86, bottom=0.19)
 
     # ------------------------------------------------------------------
     # Panel (a): 6-Depth Downstream Sweep on Frozen Qwen3-8B + 3D Uni-Mol
@@ -79,20 +79,21 @@ def make_fig4():
     ax.plot(rel_d, avg_m, color=C_BLUE, marker="D", markersize=5.4, lw=2.15, ls="-.", label="Two-task mean")
     ax.annotate(
         "$L^*{=}8$ peak\n(87.1% mean)",
-        xy=(100.0 * 8 / 36.0, avg_m[2]), xytext=(26.0, 76.8),
-        fontsize=8.3, color=C_BLUE,
+        xy=(100.0 * 8 / 36.0, avg_m[2]), xytext=(11.0, 76.2),
+        ha="left", va="center",
+        fontsize=8.6, color=C_BLUE,
         arrowprops=dict(arrowstyle="->", color=C_BLUE, lw=1.0),
-        bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="#111111", lw=0.6, alpha=0.95),
+        bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="#111111", lw=0.6, alpha=0.95),
     )
     ax.set_xticks(rel_d)
-    ax.set_xticklabels([f"L{d}" for d in depths], fontsize=9.0)
+    ax.set_xticklabels([f"L{d}" for d in depths], fontsize=9.6)
     ax.set_xlabel("Graft injection depth (Qwen3-8B, 36L)")
     ax.set_ylabel("Test AUROC (%, 3 seeds)")
     ax.set_xlim(-4, 79)
-    ax.set_ylim(74.2, 93.2)
+    ax.set_ylim(73.8, 93.2)
     ax.set_yticks([75, 80, 85, 90])
     ax.grid(True, ls="--", alpha=0.28)
-    ax.legend(loc="lower right", fontsize=7.8, frameon=True, framealpha=0.95, edgecolor="#CCCCCC")
+    ax.legend(loc="lower right", fontsize=8.0, frameon=True, framealpha=0.95, edgecolor="#CCCCCC", handlelength=1.25, handletextpad=0.4, labelspacing=0.24, borderpad=0.30)
     ax.set_title("(a) Six-depth sweep (Qwen3 + 3D)", pad=7)
 
     # ------------------------------------------------------------------
@@ -127,12 +128,12 @@ def make_fig4():
             error_kw={"elinewidth": 0.85, "ecolor": "#111111"},
         )
     ax.set_xticks(x2)
-    ax.set_xticklabels([t[0] for t in reg_tasks], fontsize=9.0)
+    ax.set_xticklabels([t[0] for t in reg_tasks], fontsize=9.6)
     ax.set_ylabel("Test RMSE ($\\downarrow$ better, 3 seeds)")
-    ax.set_ylim(0.45, 2.05)
+    ax.set_ylim(0.45, 2.28)
     ax.set_yticks([0.5, 1.0, 1.5, 2.0])
     ax.grid(True, axis="y", ls="--", alpha=0.28)
-    ax.legend(loc="upper right", ncol=2, fontsize=7.5, frameon=True, framealpha=0.95, edgecolor="#CCCCCC", columnspacing=0.75)
+    ax.legend(loc="upper right", ncol=2, fontsize=8.1, frameon=True, framealpha=0.95, edgecolor="#CCCCCC", columnspacing=0.55, handlelength=1.15, handletextpad=0.35, labelspacing=0.24, borderpad=0.32)
     ax.set_title("(b) Qwen3-8B + 3D regression", pad=7)
 
     # ------------------------------------------------------------------
@@ -155,21 +156,21 @@ def make_fig4():
             mx, sx = float(np.mean(avg_ds)), float(np.std(avg_ds, ddof=0))
             my, sy = float(np.mean(aurocs)), float(np.std(aurocs, ddof=0))
             mshape = marker_map[mk]
-            ms = 105 if mk == "molgraft_lora" else 62
+            ms = 118 if mk == "molgraft_lora" else 68
             ax.errorbar(
                 [mx], [my], xerr=[sx] if sx > 0 else None, yerr=[sy],
-                fmt="none", ecolor=col, elinewidth=0.85, capsize=2.0, alpha=0.60, zorder=3
+                fmt="none", ecolor=col, elinewidth=0.95, capsize=2.2, alpha=0.60, zorder=3
             )
             ax.scatter(
                 [mx], [my], color=col, marker=mshape, s=ms, zorder=5,
-                edgecolor=edge_col, linewidth=0.95
+                edgecolor=edge_col, linewidth=1.0
             )
             ax.annotate(
                 lbl, xy=(mx, my), xytext=xytext, textcoords="data", ha=ha, va="center",
-                fontsize=7.5, fontweight="bold" if bold else "normal",
+                fontsize=9.2, fontweight="bold" if bold else "normal",
                 color=col if bold else "#111111",
-                bbox={"boxstyle": "round,pad=0.10", "fc": "white", "ec": "none", "alpha": 0.85},
-                arrowprops={"arrowstyle": "-", "color": "#555555", "lw": 0.65, "shrinkA": 2, "shrinkB": 4},
+                bbox={"boxstyle": "round,pad=0.10", "fc": "white", "ec": "none", "alpha": 0.88},
+                arrowprops={"arrowstyle": "-", "color": "#555555", "lw": 0.70, "shrinkA": 2, "shrinkB": 4},
                 zorder=6,
             )
 
@@ -178,11 +179,11 @@ def make_fig4():
         "molgraft_lora": "*", "smiles_lora": "^",
     }
     q_specs = [
-        ("layer0_frozen", "Q: L0-Frozen", C_YELLOW, (-0.65, 67.5), "right", False),
-        ("molgraft_frozen", "Q: MG-Frozen (0.0 pp)", C_SKY, (-0.50, 82.8), "right", True),
-        ("layer0_lora", "Q: L0+LoRA", C_ORANGE, (-2.25, 76.0), "right", False),
-        ("molgraft_lora", "Q: MG-LoRA (0.0 MMLU)", C_BLUE, (0.95, 93.8), "right", True),
-        ("smiles_lora", "Q: SMILES-LoRA\n(-2.3 MMLU)", C_GRAY, (-6.50, 88.2), "left", False),
+        ("layer0_frozen", "Q: L0-Frozen", C_YELLOW, (0.42, 72.2), "left", False),
+        ("molgraft_frozen", "Q: MG-Frozen (0.0 pp)", C_SKY, (0.42, 84.2), "left", True),
+        ("layer0_lora", "Q: L0+LoRA", C_ORANGE, (-1.85, 65.2), "center", False),
+        ("molgraft_lora", "Q: MG-LoRA (0.0 MMLU)", C_BLUE, (0.42, 91.5), "left", True),
+        ("smiles_lora", "Q: SMILES-LoRA\n(-2.3 MMLU)", C_GRAY, (-6.65, 90.0), "left", False),
     ]
     plot_family(q3d, q_markers, q_specs, "white")
 
@@ -191,21 +192,21 @@ def make_fig4():
         "molgraft_lora": "*", "smiles_lora": "^",
     }
     l_specs = [
-        ("molgraft_frozen", "L: MG-Frozen", C_SKY, (-0.60, 77.6), "right", False),
-        ("layer0_lora", "L: L0+LoRA\n(-6.8 MMLU)", C_ORANGE, (-3.25, 67.2), "left", False),
-        ("molgraft_lora", "L: MG-LoRA", C_BLUE, (-6.50, 80.2), "left", True),
-        ("smiles_lora", "L: SMILES-LoRA", C_GRAY, (-4.35, 93.8), "center", False),
+        ("molgraft_frozen", "L: MG-Frozen", C_SKY, (0.42, 77.6), "left", False),
+        ("layer0_lora", "L: L0+LoRA\n(-6.8 MMLU)", C_ORANGE, (-6.65, 66.2), "left", False),
+        ("molgraft_lora", "L: MG-LoRA", C_BLUE, (-6.65, 81.2), "left", True),
+        ("smiles_lora", "L: SMILES-LoRA", C_GRAY, (-1.85, 94.8), "center", False),
     ]
     plot_family(l3d, l_markers, l_specs, "#111111")
 
-    h_q = plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#555555", markeredgecolor="white", markersize=6.5, label="Q: Qwen3-8B + 3D")
-    h_l = plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#555555", markeredgecolor="#111111", markeredgewidth=1.0, markersize=6.5, label="L: Llama-3.1-8B + 3D")
-    ax.legend(handles=[h_q, h_l], loc="lower left", fontsize=7.4, frameon=True, framealpha=0.95, edgecolor="#CCCCCC")
+    h_q = plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#555555", markeredgecolor="white", markersize=6.8, label="Q: Qwen3-8B + 3D")
+    h_l = plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#555555", markeredgecolor="#111111", markeredgewidth=1.0, markersize=6.8, label="L: Llama-3.1-8B + 3D")
+    ax.legend(handles=[h_q, h_l], loc="lower right", fontsize=8.3, frameon=True, framealpha=0.95, edgecolor="#CCCCCC", handletextpad=0.35, labelspacing=0.22, borderpad=0.30)
 
     ax.set_xlabel("Mean NLP retention $\\Delta$ (ARC + MMLU, pp)")
     ax.set_ylabel("BACE test AUROC (%, 3 seeds)")
-    ax.set_xlim(-6.75, 1.15)
-    ax.set_ylim(63, 96.5)
+    ax.set_xlim(-6.85, 4.35)
+    ax.set_ylim(62.2, 97.6)
     ax.set_xticks([-6, -4, -2, 0])
     ax.set_yticks([65, 75, 85, 95])
     ax.grid(True, ls="--", alpha=0.28)
