@@ -1,5 +1,6 @@
 """Generate publication-quality ACL vector figures for Mechanistic Analysis (Fig. 2)
-and Cross-Model Transfer (Fig. 3) strictly from archived JSON results on disk.
+and Cross-Model Transfer (Fig. 3) strictly from archived JSON results on disk,
+unified in Times New Roman with large readable text and round axis ticks.
 """
 from __future__ import annotations
 
@@ -16,29 +17,34 @@ FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 plt.rcParams.update({
     "font.family": "serif",
-    "font.serif": ["Times New Roman", "DejaVu Serif", "Liberation Serif"],
+    "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
     "mathtext.fontset": "stix",
-    "font.size": 9.2,
-    "axes.titlesize": 10.0,
-    "axes.labelsize": 9.2,
-    "xtick.labelsize": 8.4,
-    "ytick.labelsize": 8.4,
-    "legend.fontsize": 7.7,
+    "text.color": "#111111",
+    "axes.edgecolor": "#111111",
+    "axes.labelcolor": "#111111",
+    "xtick.color": "#111111",
+    "ytick.color": "#111111",
+    "font.size": 10.2,
+    "axes.titlesize": 11.2,
+    "axes.labelsize": 10.2,
+    "xtick.labelsize": 9.4,
+    "ytick.labelsize": 9.4,
+    "legend.fontsize": 8.4,
     "axes.spines.top": False,
     "axes.spines.right": False,
-    "axes.linewidth": 0.85,
-    "lines.linewidth": 1.95,
+    "axes.linewidth": 0.9,
+    "lines.linewidth": 2.0,
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
 })
 
-C_BLUE = "#0072B2"
+C_BLUE = "#1B76D2"
 C_ORANGE = "#D55E00"
-C_GREEN = "#009E73"
-C_PURPLE = "#CC79A7"
+C_GREEN = "#1F8A70"
+C_PURPLE = "#483E8C"
 C_SKY = "#56B4E9"
-C_YELLOW = "#E69F00"
-C_DARK = "#222222"
+C_YELLOW = "#DC8969"
+C_DARK = "#111111"
 
 
 def make_fig2():
@@ -47,12 +53,12 @@ def make_fig2():
     with open(ROOT / "results/phase2/reviewer_controls_results.json") as f:
         rc = json.load(f)
 
-    fig, axes = plt.subplots(1, 3, figsize=(13.8, 3.65), gridspec_kw={"width_ratios": [1.18, 1.18, 1.12]})
-    plt.subplots_adjust(wspace=0.28, left=0.048, right=0.985, top=0.86, bottom=0.18)
+    fig, axes = plt.subplots(1, 3, figsize=(13.8, 3.85), gridspec_kw={"width_ratios": [1.16, 1.16, 1.14]})
+    plt.subplots_adjust(wspace=0.28, left=0.052, right=0.988, top=0.86, bottom=0.18)
 
-    # ---------------- Panel (a): 4-LLM Injection Window (Clean Single Axis!) ----------------
+    # ---------------- Panel (a): 4-LLM Injection Window ----------------
     ax = axes[0]
-    ax.axvspan(0, 23, color="#E4F3FA", alpha=0.88, zorder=0, label="Peak Window (0–23%)")
+    ax.axvspan(0, 23, color="#E4F2FB", alpha=0.90, zorder=0, label="Peak window (0–23%)")
 
     llm_styles = [
         ("qwen3_8b", "Qwen3-8B (36L)", C_BLUE, "o", "-"),
@@ -70,7 +76,7 @@ def make_fig2():
         layers = sorted(int(k) for k in curve.keys())
         xs = [100.0 * l / nL for l in layers]
         ys = [100.0 * curve[str(l)]["true_donor"]["pair_flip_acc"] for l in layers]
-        ax.plot(xs, ys, color=col, marker=mk, markersize=5.0, linestyle=ls, label=label, zorder=4)
+        ax.plot(xs, ys, color=col, marker=mk, markersize=5.2, linestyle=ls, label=label, zorder=4)
 
     pool_k8 = p1b["pooling_collapse_ablation_test"]["mean_pooled_span_k8"]
     nL_q3 = int(p1b["source_num_layers"])
@@ -78,19 +84,21 @@ def make_fig2():
     ax.plot(
         [100.0 * l / nL_q3 for l in p_layers],
         [100.0 * pool_k8[str(l)]["pair_flip_acc"] for l in p_layers],
-        color=C_DARK, linestyle=":", marker="x", markersize=5.0, linewidth=1.4,
-        label="Qwen3 Pooled K=8 (≤2.7%)", zorder=3,
+        color=C_DARK, linestyle=":", marker="x", markersize=5.4, linewidth=1.5,
+        label="Qwen3 pooled $K{=}8$ ($\\leq\\!2.7\\%$)", zorder=3,
     )
 
-    ax.set_xlabel("Relative Transformer Depth (% of Layers)")
-    ax.set_ylabel("Causal Pair-Flip Accuracy (%)")
-    ax.set_xlim(-3, 73)
-    ax.set_ylim(-2.5, 60)
+    ax.set_xlabel("Relative transformer depth (%)")
+    ax.set_ylabel("Pair-flip accuracy (%)")
+    ax.set_xlim(-3, 72)
+    ax.set_ylim(-2.5, 62)
+    ax.set_xticks([0, 20, 40, 60])
+    ax.set_yticks([0, 20, 40, 60])
     ax.grid(True, linestyle="--", alpha=0.28)
-    ax.set_title("(a) Early-Mid Injection Window (4 LLMs)", fontweight="bold", pad=7)
-    ax.legend(loc="upper right", fontsize=7.2, frameon=True, framealpha=0.94)
+    ax.set_title("(a) Early-mid injection window (4 LLMs)", pad=7)
+    ax.legend(loc="upper right", fontsize=8.0, frameon=True, framealpha=0.95, edgecolor="#CCCCCC")
 
-    # ---------------- Panel (b): X-Shaped Cross-Token Routing Transition (Qwen3-8B) ----------------
+    # ---------------- Panel (b): X-Shaped Cross-Token Routing Transition ----------------
     ax = axes[1]
     ca = rc["block_a_causal_controls"]
     nL = 36
@@ -103,20 +111,22 @@ def make_fig2():
     y_post = [100.0 * ca["post_mol_readout_patching"][str(l)]["pair_flip_acc"] for l in d4]
     clean_ref = 100.0 * ca["real_smiles_mol_ablation"]["clean_real_smiles"]["pair_flip_acc"]
 
-    ax.axvspan(33.3, 50.0, color="#FFF3E0", alpha=0.88, zorder=0)
-    ax.axhline(clean_ref, color="#777777", linestyle=":", linewidth=1.15, label=f"Clean Real SMILES ({clean_ref:.1f}%)")
-    ax.plot(x6, y_inj, color=C_BLUE, marker="o", markersize=5.4, linewidth=2.2, label="Mol-Span Injection (Sufficiency)", zorder=5)
-    ax.plot(x6, y_abl, color=C_ORANGE, marker="s", markersize=5.2, linewidth=2.1, linestyle="--", label="Real-SMILES Ablation (Necessity)", zorder=4)
-    ax.plot(x4, y_post, color=C_GREEN, marker="^", markersize=5.6, linewidth=1.9, linestyle="-.", label="Post-Mol Readout Patch", zorder=5)
+    ax.axvspan(33.3, 50.0, color="#FFF1DF", alpha=0.90, zorder=0)
+    ax.axhline(clean_ref, color="#555555", linestyle=":", linewidth=1.25, label=f"Clean SMILES ({clean_ref:.1f}%)")
+    ax.plot(x6, y_inj, color=C_BLUE, marker="o", markersize=5.4, linewidth=2.2, label="Molecule-span injection", zorder=5)
+    ax.plot(x6, y_abl, color=C_ORANGE, marker="s", markersize=5.2, linewidth=2.1, linestyle="--", label="Real-SMILES ablation", zorder=4)
+    ax.plot(x4, y_post, color=C_GREEN, marker="^", markersize=5.6, linewidth=1.95, linestyle="-.", label="Suffix patching", zorder=5)
 
-    ax.text(41.7, 59.8, "Routing Transition", ha="center", va="top", fontsize=7.6, fontweight="bold", color="#A05200")
-    ax.set_xlabel("Relative Transformer Depth (% of Layers)")
-    ax.set_ylabel("Pair-Flip Accuracy (%) on Qwen3-8B")
+    ax.text(41.7, 59.8, "Routing transition", ha="center", va="top", fontsize=8.8, color="#8C4500")
+    ax.set_xlabel("Relative transformer depth (%)")
+    ax.set_ylabel("Pair-flip accuracy (%) on Qwen3-8B")
     ax.set_xlim(-3, 72)
-    ax.set_ylim(-3.0, 62)
+    ax.set_ylim(-2.5, 62)
+    ax.set_xticks([0, 20, 40, 60])
+    ax.set_yticks([0, 20, 40, 60])
     ax.grid(True, linestyle="--", alpha=0.28)
-    ax.set_title("(b) Cross-Token Routing Phase Transition", fontweight="bold", pad=7)
-    ax.legend(loc="center left", bbox_to_anchor=(0.01, 0.42), fontsize=7.0, frameon=True, framealpha=0.94)
+    ax.set_title("(b) Cross-token routing transition", pad=7)
+    ax.legend(loc="center left", bbox_to_anchor=(0.01, 0.42), fontsize=8.0, frameon=True, framealpha=0.95, edgecolor="#CCCCCC")
 
     # ---------------- Panel (c): Cross-Model Bonded Functional Groups vs Element Null ----------------
     ax = axes[2]
@@ -128,7 +138,7 @@ def make_fig2():
         return 100.0 * g2[regime]["true_donor"]["per_edit_type"][edit]["pair_flip_acc"]
 
     cats = [
-        ("Cl / F\n(→Gem3)",
+        ("Cl/F\n(→Gem3)",
          0.5 * (_pe(g2_g, "layer0_transfer", "add_chlorine_arom") + _pe(g2_g, "layer0_transfer", "add_fluorine_arom")),
          0.5 * (_pe(g2_g, "reading_window_transfer", "add_chlorine_arom") + _pe(g2_g, "reading_window_transfer", "add_fluorine_arom")),
          0.5 * (_pe(g2_g, "element_stratified_null", "add_chlorine_arom") + _pe(g2_g, "element_stratified_null", "add_fluorine_arom"))),
@@ -155,19 +165,20 @@ def make_fig2():
     ]
     x = np.arange(len(cats))
     w = 0.26
-    ax.bar(x - w, [c[1] for c in cats], width=w, color=C_YELLOW, label="Layer-0 Transfer (L=0)")
-    ax.bar(x, [c[2] for c in cats], width=w, color=C_BLUE, label="Injection-Window Transfer (L*)")
-    ax.bar(x + w, [c[3] for c in cats], width=w, color="#B0B0B0", hatch="///", edgecolor="#555555", linewidth=0.5, label="Elem.-Stratified Null")
+    ax.bar(x - w, [c[1] for c in cats], width=w, color=C_YELLOW, edgecolor="#111111", linewidth=0.45, label="Layer-0 transfer ($L{=}0$)")
+    ax.bar(x, [c[2] for c in cats], width=w, color=C_BLUE, edgecolor="#111111", linewidth=0.45, label="Window transfer ($L^*$)")
+    ax.bar(x + w, [c[3] for c in cats], width=w, color="#C8C8C8", hatch="///", edgecolor="#111111", linewidth=0.45, label="Element-stratified null")
     ax.set_xticks(x)
-    ax.set_xticklabels([c[0] for c in cats], fontsize=7.6)
-    ax.set_ylabel("Pair-Flip Acc. (%) at N=500")
+    ax.set_xticklabels([c[0] for c in cats], fontsize=8.4)
+    ax.set_ylabel("Pair-flip acc. (%) at $N{=}500$")
     ax.set_ylim(0, 118)
+    ax.set_yticks([0, 20, 40, 60, 80, 100])
     ax.grid(True, axis="y", linestyle="--", alpha=0.28)
-    ax.legend(loc="upper right", fontsize=7.1, frameon=True, framealpha=0.94)
-    ax.set_title("(c) Cross-Model Bonded Groups vs. Null", fontweight="bold", pad=7)
+    ax.legend(loc="upper right", fontsize=8.0, frameon=True, framealpha=0.95, edgecolor="#CCCCCC")
+    ax.set_title("(c) Cross-model bonded groups vs. null", pad=7)
 
     out_pdf = FIG_DIR / "fig1_reading_window_dissociation.pdf"
-    fig.savefig(out_pdf, bbox_inches="tight", dpi=300)
+    fig.savefig(out_pdf, bbox_inches="tight", pad_inches=0.04, dpi=300)
     plt.close(fig)
     print(f"Saved {out_pdf}")
 
@@ -182,17 +193,17 @@ def make_fig3():
     with open(ROOT / "results/phase2/reviewer_controls_results.json") as f:
         rc = json.load(f)
 
-    fig, axes = plt.subplots(2, 3, figsize=(13.2, 5.65), sharex=True)
-    plt.subplots_adjust(wspace=0.20, hspace=0.24, left=0.060, right=0.985, top=0.85, bottom=0.12)
+    fig, axes = plt.subplots(2, 3, figsize=(13.4, 5.75), sharex=True)
+    plt.subplots_adjust(wspace=0.20, hspace=0.22, left=0.065, right=0.988, top=0.84, bottom=0.11)
 
     rows = [
         ("2D MoleculeSTM", p2_2d),
         ("3D Uni-Mol", p2_3d),
     ]
     targets = [
-        ("qwen25_7b", "Qwen2.5-7B (L*=3)"),
-        ("gemma3_12b", "Gemma-3-12B (L*=5)"),
-        ("llama31_8b", "Llama-3.1-8B (L*=4)"),
+        ("qwen25_7b", "Qwen2.5-7B ($L^*{=}3$)"),
+        ("gemma3_12b", "Gemma-3-12B ($L^*{=}5$)"),
+        ("llama31_8b", "Llama-3.1-8B ($L^*{=}4$)"),
     ]
     budgets = ["50", "200", "500", "1000"]
     x = np.arange(len(budgets))
@@ -212,45 +223,51 @@ def make_fig3():
             y_l0 = [100.0 * td[b]["layer0_transfer"]["true_donor"]["pair_flip_acc"] for b in budgets]
             y_en = [100.0 * td[b]["element_stratified_null"]["true_donor"]["pair_flip_acc"] for b in budgets]
 
-            ax.axhline(native_flip, color=C_DARK, linestyle="--", linewidth=1.25, alpha=0.78, label="Native Target (L*)")
-            ax.plot(x, y_mg, color=C_BLUE, marker="o", markersize=5.8, linewidth=2.3, label="MolGraft (Align, 0 tgt backprop)")
-            ax.plot(x, y_kl, color=C_SKY, marker="v", markersize=4.8, linewidth=1.5, linestyle="-.", label="MolGraft (+KL)")
-            ax.plot(x, y_dr, color=C_ORANGE, marker="s", markersize=4.8, linewidth=1.6, label="Direct Ridge (Same N)")
-            ax.plot(x, y_dm, color=C_PURPLE, marker="^", markersize=4.8, linewidth=1.6, label="Direct MLP (Same N)")
-            ax.plot(x, y_l0, color=C_YELLOW, marker="D", markersize=4.5, linewidth=1.5, linestyle=":", label="Layer-0 Transfer")
-            ax.plot(x, y_en, color="#888888", marker="x", markersize=5.0, linewidth=1.3, linestyle="--", label="Elem.-Stratified Null")
+            ax.axhline(native_flip, color=C_DARK, linestyle="--", linewidth=1.25, alpha=0.80, label="Native target ($L^*$)")
+            ax.plot(x, y_mg, color=C_BLUE, marker="o", markersize=6.0, linewidth=2.3, label="MolGraft (Align, no target backprop)")
+            ax.plot(x, y_kl, color=C_SKY, marker="v", markersize=5.0, linewidth=1.55, linestyle="-.", label="MolGraft (+KL)")
+            ax.plot(x, y_dr, color=C_ORANGE, marker="s", markersize=5.0, linewidth=1.65, label="Direct Ridge (same $N$)")
+            ax.plot(x, y_dm, color=C_PURPLE, marker="^", markersize=5.0, linewidth=1.65, label="Direct MLP (same $N$)")
+            ax.plot(x, y_l0, color=C_YELLOW, marker="D", markersize=4.8, linewidth=1.6, linestyle=":", label="Layer-0 transfer")
+            ax.plot(x, y_en, color="#777777", marker="x", markersize=5.2, linewidth=1.35, linestyle="--", label="Element-stratified null")
 
             if ri == 1 and ci == 2:
-                ax.axhline(direct_5k_llama, color=C_GREEN, linestyle="-.", linewidth=1.45, alpha=0.92)
+                ax.axhline(direct_5k_llama, color=C_GREEN, linestyle="-.", linewidth=1.55, alpha=0.95)
                 ax.annotate(
-                    f"Direct Target 5k ({direct_5k_llama:.1f}%)",
-                    xy=(2.25, direct_5k_llama), xytext=(2.98, 20.8),
-                    ha="right", va="center", fontsize=7.5, fontweight="bold", color="#006B4D",
-                    arrowprops=dict(arrowstyle="->", color="#006B4D", lw=0.9),
-                    bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="none", alpha=0.85),
+                    f"Direct target 5k ({direct_5k_llama:.1f}%)",
+                    xy=(2.25, direct_5k_llama), xytext=(2.98, 20.5),
+                    ha="right", va="center", fontsize=8.6, color="#0E624D",
+                    arrowprops=dict(arrowstyle="->", color="#0E624D", lw=1.0),
+                    bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="none", alpha=0.88),
                 )
 
+            y_lbl = max(y_mg[0], y_kl[0]) + 2.8
             ax.annotate(
                 f"{y_mg[0]:.1f}%",
-                xy=(0, y_mg[0]), xytext=(0.08, y_mg[0] + 2.8),
-                fontsize=8.2, fontweight="bold", color=C_BLUE,
+                xy=(0, y_mg[0]), xytext=(0.06, y_lbl),
+                fontsize=9.2, fontweight="bold", color=C_BLUE,
             )
 
             ax.set_xticks(x)
-            ax.set_xticklabels([f"N={b}" for b in budgets], fontsize=8.8)
-            ax.set_ylim(-2.5, 56 if ci == 1 else 45)
+            ax.set_xticklabels([f"$N$={b}" for b in budgets], fontsize=9.6)
+            if ci == 1:
+                ax.set_ylim(-2.5, 58)
+                ax.set_yticks([0, 20, 40, 60])
+            else:
+                ax.set_ylim(-2.5, 46)
+                ax.set_yticks([0, 20, 40])
             ax.grid(True, linestyle="--", alpha=0.28)
             if ri == 0:
-                ax.set_title(ttitle, fontweight="bold", fontsize=10.5, pad=7)
+                ax.set_title(ttitle, fontsize=11.4, pad=7)
             if ci == 0:
-                ax.set_ylabel(f"{enc_label}\nPair-Flip Acc. (%)", fontweight="bold", fontsize=9.5)
+                ax.set_ylabel(f"{enc_label}\nPair-flip acc. (%)", fontsize=10.2)
             if ri == 1:
-                ax.set_xlabel("Anchor Fit Budget (N)", fontsize=9.2)
+                ax.set_xlabel("Anchor fit budget ($N$)", fontsize=10.2)
 
     handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.995), ncol=4, fontsize=8.4, frameon=True, framealpha=0.95)
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.995), ncol=4, fontsize=9.2, frameon=True, framealpha=0.95, edgecolor="#CCCCCC")
     out_pdf = FIG_DIR / "fig2_cross_family_transfer.pdf"
-    fig.savefig(out_pdf, bbox_inches="tight", dpi=300)
+    fig.savefig(out_pdf, bbox_inches="tight", pad_inches=0.04, dpi=300)
     plt.close(fig)
     print(f"Saved {out_pdf}")
 
