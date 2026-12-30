@@ -271,7 +271,7 @@ def make_fig1():
     rbox(ax, gx, gy, gw, gh, "white", INK, lw=1.15, r=0.09, zorder=3)
     ax.text(gx + gw / 2, gy + gh - 0.22, "Zero-Gate", ha="center", va="center", fontsize=10.0, fontweight="bold", color=INK, zorder=4)
     ax.text(gx + gw / 2, gy + 0.36, "Cross-Attn\nat $L^*$", ha="center", va="center", fontsize=9.8, color=C_BLUE, linespacing=1.06, zorder=4)
-    ax.text(gx + gw / 2, gy - 0.34, "$\\alpha = 0$ init\n(exact base)", ha="center", va="center", fontsize=9.2, color=INK_SEC, linespacing=1.08)
+    ax.text(gx + gw / 2, gy - 0.34, "$\\gamma = 0$ init\n(exact base)", ha="center", va="center", fontsize=9.2, color=INK_SEC, linespacing=1.08)
 
     # Top branch: Molecular tasks (+Gain)
     ax.plot([gx + gw / 2, gx + gw / 2], [gy + gh, 3.58], color=INK, lw=1.4, zorder=4)
